@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلعتك | Talaatak — نموذج تطبيق تنسيق الملابس بالذكاء الاصطناعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --coral:#FF6B57; --coral-d:#E85540; --teal:#0FB5A6; --amber:#FFB020;
+  --ink:#212735; --mut:#6E7A8A; --bg:#F7F5F2; --card:#FFFFFF; --cream:#FFF6F1;
+  --line:#ECE8E4; --ok:#16A34A; --lav:#F1EFF7;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Cairo','Tajawal','Segoe UI',system-ui,sans-serif; color:var(--ink);
+  background:
+    radial-gradient(1100px 560px at 88% -12%, #FFE7DC 0%, rgba(255,231,220,0) 62%),
+    radial-gradient(900px 520px at -8% 108%, #DCF3EF 0%, rgba(220,243,239,0) 58%),
+    var(--bg);
+  min-height:100vh;
+}
+button{font-family:inherit; cursor:pointer}
+input{font-family:inherit}
+.ltr{direction:ltr; unicode-bidi:isolate; display:inline-block}
+/* ===== Top bar (outside phone) ===== */
+.topbar{position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:12px;
+  padding:12px 18px; background:rgba(255,255,255,.82); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex; align-items:center; gap:10px; font-weight:900; font-size:1.05rem}
+.brand .logo{width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
+  background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; font-size:1.1rem;
+  box-shadow:0 4px 12px rgba(255,107,87,.35)}
+.brand small{display:block; font-weight:600; color:var(--mut); font-size:.72rem; line-height:1}
+.modebtns{margin-inline-start:auto; display:flex; gap:8px}
+.modebtn{border:1.5px solid var(--line); background:#fff; color:var(--ink); font-weight:700;
+  padding:9px 16px; border-radius:14px; font-size:.9rem; transition:.2s; white-space:nowrap}
+.modebtn.active{background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; border-color:transparent;
+  box-shadow:0 4px 12px rgba(255,107,87,.3)}
+/* ===== Stage ===== */
+.stage{display:flex; gap:34px; align-items:flex-start; justify-content:center;
+  padding:28px 16px 70px; flex-wrap:wrap}
+.side-blurb{max-width:330px; padding-top:26px}
+.side-blurb h1{font-size:1.45rem; margin:0 0 8px; line-height:1.5}
+.side-blurb h1 em{font-style:normal; color:var(--coral)}
+.side-blurb p{color:var(--mut); font-size:.95rem; line-height:1.9; margin:0 0 16px}
+.howto{background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:0 6px 18px rgba(33,39,53,.06)}
+.howto b{font-size:.95rem}
+.howto ol{margin:10px 0 0; padding-inline-start:20px; color:var(--mut); font-size:.86rem; line-height:2}
+.demo-pill{display:inline-flex; align-items:center; gap:6px; background:#FFF1E3; color:#9A5B12;
+  border:1px solid #FFDFB8; border-radius:999px; padding:4px 12px; font-size:.78rem; font-weight:700; margin-top:14px}
+/* ===== Phone ===== */
+.phone{width:402px; max-width:100%; height:min(840px,94vh); min-height:560px; background:var(--bg);
+  border-radius:46px; border:11px solid #12141B; position:relative; overflow:hidden;
+  box-shadow:0 30px 60px rgba(18,20,27,.28); flex-shrink:0}
+.statusbar{position:absolute; top:0; left:0; right:0; height:42px; z-index:60; display:flex;
+  align-items:center; justify-content:space-between; padding:8px 24px 0; font-size:.8rem; font-weight:700; pointer-events:none}
+.notch{position:absolute; top:8px; left:50%; transform:translateX(-50%); width:110px; height:26px;
+  background:#12141B; border-radius:16px; z-index:61}
+/* ===== Screens ===== */
+.screen{position:absolute; inset:0; overflow-y:auto; padding:52px 18px 108px; background:var(--bg);
+  opacity:0; transform:translateX(-14px); pointer-events:none; transition:opacity .26s, transform .26s;
+  scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{opacity:1; transform:none; pointer-events:auto}
+.shead{display:flex; align-items:center; gap:10px; margin:6px 0 16px}
+.shead h2{margin:0; font-size:1.25rem; font-weight:800; flex:1}
+.backbtn{width:38px; height:38px; border-radius:13px; border:1.5px solid var(--line); background:#fff;
+  display:grid; place-items:center; font-size:1rem; font-weight:800; color:var(--ink)}
+.h-sub{color:var(--mut); font-size:.85rem; margin:-10px 0 14px; line-height:1.8}
+/* ===== Tab bar ===== */
+.tabbar{position:absolute; bottom:0; left:0; right:0; z-index:55; background:#fff;
+  border-top:1px solid var(--line); display:flex; align-items:flex-end; padding:8px 6px 12px;
+  box-shadow:0 -8px 24px rgba(33,39,53,.07)}
+.tab{flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px;
+  color:var(--mut); font-size:.68rem; font-weight:700; padding:4px 0}
+.tab .ico{font-size:1.3rem; line-height:1; filter:grayscale(1); opacity:.6; transition:.2s}
+.tab.active{color:var(--coral)}
+.tab.active .ico{filter:none; opacity:1; transform:translateY(-2px)}
+.fabslot{flex:1; display:flex; justify-content:center}
+.fab{width:58px; height:58px; margin-top:-26px; border:none; border-radius:20px;
+  background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; font-size:1.5rem; font-weight:800;
+  box-shadow:0 10px 22px rgba(255,107,87,.42); display:grid; place-items:center; transition:.2s}
+.fab:active{transform:scale(.94)}
+/* ===== Common components ===== */
+.card{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px;
+  box-shadow:0 4px 14px rgba(33,39,53,.05); margin-bottom:12px}
+.h1{font-size:1.35rem; font-weight:900; margin:0 0 4px}
+.h2s{font-size:1.02rem; font-weight:800; margin:0 0 10px}
+.muted{color:var(--mut); font-size:.84rem; line-height:1.9}
+.row{display:flex; align-items:center; gap:10px}
+.grow{flex:1}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.chiprow{display:flex; flex-wrap:wrap; gap:8px}
+.chip{border:1.5px solid var(--line); background:#fff; border-radius:14px; padding:9px 14px;
+  font-size:.86rem; font-weight:700; color:var(--ink); transition:.15s}
+.chip.sel{background:var(--coral); border-color:var(--coral); color:#fff; box-shadow:0 4px 10px rgba(255,107,87,.3)}
+.chip .ci{margin-inline-end:5px}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border:none;
+  border-radius:16px; padding:13px 20px; font-size:.95rem; font-weight:800; transition:.2s; width:100%}
+.btn-p{background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; box-shadow:0 8px 18px rgba(255,107,87,.35)}
+.btn-p:disabled{opacity:.45; box-shadow:none}
+.btn-g{background:#fff; border:1.5px solid var(--line); color:var(--ink)}
+.btn-dark{background:var(--ink); color:#fff}
+.btn-sm{width:auto; padding:9px 16px; font-size:.85rem; border-radius:13px}
+.btn:active{transform:scale(.97)}
+.grplbl{font-weight:800; font-size:.9rem; margin:14px 0 8px}
+.grplbl:first-child{margin-top:0}
+.badge-demo{display:inline-flex; align-items:center; gap:5px; background:#FFF1E3; color:#9A5B12;
+  border:1px solid #FFDFB8; border-radius:999px; padding:2px 10px; font-size:.7rem; font-weight:700}
+.score-badge{background:#E8F8EE; color:#127A3E; border:1px solid #BFEAD0; border-radius:999px;
+  padding:4px 12px; font-size:.82rem; font-weight:800}
+.reasons{margin:10px 0 0; padding:0; list-style:none}
+.reasons li{position:relative; padding-inline-start:20px; font-size:.84rem; color:#41506A; line-height:2}
+.reasons li::before{content:"✦"; position:absolute; inset-inline-start:2px; color:var(--amber); font-weight:800}
+.pieces{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.piece{display:flex; align-items:center; gap:6px; background:var(--lav); border-radius:12px;
+  padding:7px 12px; font-size:.8rem; font-weight:700}
+.piece .em{font-size:1.1rem}
+.swatches{display:flex; gap:6px}
+.swatch{width:22px; height:22px; border-radius:8px; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--line)}
+/* Wardrobe */
+.filters{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:12px; scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters .chip{white-space:nowrap; padding:7px 14px}
+.wgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.tile{background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px 8px; text-align:center; transition:.15s}
+.tile:active{transform:scale(.96)}
+.tile-em{width:52px; height:52px; margin:0 auto 8px; border-radius:16px; display:grid; place-items:center;
+  font-size:1.7rem; background:linear-gradient(135deg,#FFF1E7,#FFE3D1)}
+.tile-name{font-size:.76rem; font-weight:800; line-height:1.5}
+.tile-sub{font-size:.66rem; color:var(--mut); font-weight:600; margin-top:2px}
+/* Wizard */
+.wsteps{display:flex; justify-content:center; gap:8px; margin:2px 0 18px}
+.sdot{width:34px; height:6px; border-radius:99px; background:var(--line); transition:.25s}
+.sdot.on{background:linear-gradient(90deg,var(--coral),var(--amber))}
+/* Results */
+.rank{position:absolute; top:14px; inset-inline-start:16px; background:var(--ink); color:#fff;
+  border-radius:999px; padding:3px 12px; font-size:.72rem; font-weight:800}
+.res-card{position:relative}
+.ring{width:56px; height:56px; border-radius:50%; display:grid; place-items:center; font-size:.86rem;
+  font-weight:900; color:#127A3E; background:
+  conic-gradient(var(--ok) calc(var(--p)*1%), #DFF3E6 0); position:relative}
+.ring::before{content:""; position:absolute; inset:5px; background:#fff; border-radius:50%}
+.ring b{position:relative; z-index:1; direction:ltr}
+.ctx-strip{display:flex; flex-wrap:wrap; gap:8px}
+.ctx-item{display:flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line);
+  border-radius:14px; padding:8px 12px; font-size:.8rem; font-weight:700}
+.ctx-item .ci{font-size:1.1rem}
+.ctx-item small{display:block; color:var(--mut); font-weight:600; font-size:.68rem; line-height:1.2}
+/* Home */
+.hero{background:linear-gradient(140deg,var(--coral) 0%,#FF8A3D 55%,var(--amber) 100%);
+  border-radius:24px; padding:20px; color:#fff; margin-bottom:14px; box-shadow:0 14px 28px rgba(255,107,87,.32)}
+.hero .hello{font-size:1.25rem; font-weight:900; margin:0 0 4px}
+.hero .muted{color:rgba(255,255,255,.85)}
+.hero .row{margin-top:12px}
+.weather{display:flex; align-items:center; gap:12px}
+.wtemp{font-size:1.6rem; font-weight:900; line-height:1; direction:ltr}
+.up-item{display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px dashed var(--line)}
+.up-item:first-of-type{border-top:none}
+.up-em{width:42px; height:42px; border-radius:14px; background:var(--lav); display:grid; place-items:center; font-size:1.2rem; flex-shrink:0}
+.statrow{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px}
+.stat{background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px; text-align:center}
+.stat b{font-size:1.15rem; display:block}
+.stat span{font-size:.7rem; color:var(--mut); font-weight:700}
+/* Auth / onboarding */
+.centerbox{min-height:calc(100% - 20px); display:flex; flex-direction:column; justify-content:center}
+.logo-big{width:86px; height:86px; border-radius:26px; margin:0 auto 14px; display:grid; place-items:center;
+  background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; font-size:2.4rem;
+  box-shadow:0 16px 34px rgba(255,107,87,.4)}
+.field{width:100%; border:1.5px solid var(--line); border-radius:16px; padding:13px 16px; font-size:.95rem;
+  font-weight:600; background:#fff; outline:none; transition:.2s}
+.field:focus{border-color:var(--coral)}
+.otp{display:flex; gap:10px; justify-content:center; direction:ltr; margin:16px 0}
+.otpin{width:56px; height:62px; text-align:center; font-size:1.4rem; font-weight:900; border:1.5px solid var(--line);
+  border-radius:16px; background:#fff; outline:none}
+.otpin:focus{border-color:var(--coral)}
+.oslide{display:none; text-align:center; padding:26px 6px}
+.oslide.on{display:block}
+.oslide .big{font-size:4.6rem; margin:18px 0; filter:drop-shadow(0 14px 18px rgba(255,140,60,.3))}
+.dots{display:flex; gap:6px; justify-content:center; margin:16px 0}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:.2s}
+.dot.on{width:22px; border-radius:99px; background:var(--coral)}
+/* Splash */
+.splashbg{position:absolute; inset:0; background:linear-gradient(160deg,var(--coral) 10%,#FF8A3D 55%,var(--amber));
+  display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; z-index:5}
+.splashbg .logo-big{background:#fff; color:var(--coral)}
+.spin{width:30px; height:30px; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%;
+  animation:sp 1s linear infinite; margin-top:26px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* Add item */
+.cats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.catbtn{display:flex; align-items:center; gap:10px; background:#fff; border:1.5px solid var(--line);
+  border-radius:16px; padding:13px 14px; font-weight:800; font-size:.88rem; transition:.15s}
+.catbtn .em{font-size:1.3rem}
+.catbtn:active{transform:scale(.96); border-color:var(--coral)}
+.camframe{border:2px dashed #F0B49B; border-radius:20px; background:
+  repeating-linear-gradient(45deg,#FFF6F1 0 12px,#FFF0E6 12px 24px); padding:30px 16px; text-align:center; margin-bottom:14px}
+.camframe .big{font-size:3.2rem}
+.scanline{height:3px; border-radius:99px; background:linear-gradient(90deg,transparent,var(--coral),transparent);
+  width:70%; margin:14px auto 0; animation:scan 1.1s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-14px)} to{transform:translateY(14px)}}
+.prog{height:8px; background:var(--lav); border-radius:99px; overflow:hidden; margin:10px 0}
+.prog i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--coral),var(--amber));
+  border-radius:99px; transition:width .4s}
+/* Try-on */
+.avatarbox{background:linear-gradient(180deg,#FFF3E8,#FBE7EF); border-radius:22px; border:1px solid var(--line);
+  padding:12px; position:relative; margin-bottom:12px}
+.avatarbox svg{width:100%; max-width:250px; display:block; margin:0 auto; height:auto}
+.tryon-overlay{position:absolute; inset:0; background:rgba(255,251,247,.92); border-radius:22px; display:flex;
+  flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px}
+.tryon-overlay .big{font-size:2.6rem; animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+/* Toast */
+.toast{position:absolute; bottom:104px; left:18px; right:18px; background:var(--ink); color:#fff; z-index:70;
+  border-radius:16px; padding:13px 16px; font-size:.86rem; font-weight:700; text-align:center;
+  opacity:0; transform:translateY(10px); transition:.3s; pointer-events:none}
+.toast.show{opacity:1; transform:none}
+/* ===== Docs ===== */
+.docwrap{max-width:1060px; margin:0 auto; padding:26px 18px 100px}
+.doc-hero{background:linear-gradient(140deg,#212735,#3A4358); color:#fff; border-radius:24px; padding:26px 24px; margin-bottom:8px}
+.doc-hero h1{margin:0 0 8px; font-size:clamp(1.4rem,4vw,2rem)}
+.doc-hero p{color:#C9D2E4; margin:0; line-height:2; font-size:.95rem}
+.toc{display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 6px}
+.toc a{color:var(--ink); text-decoration:none; background:#fff; border:1px solid var(--line);
+  border-radius:999px; padding:7px 14px; font-size:.8rem; font-weight:700}
+.toc a:hover{border-color:var(--coral); color:var(--coral)}
+.sec{display:flex; align-items:center; gap:12px; margin:42px 0 6px; scroll-margin-top:20px}
+.secnum{width:42px; height:42px; flex-shrink:0; border-radius:14px; display:grid; place-items:center;
+  background:linear-gradient(135deg,var(--coral),var(--amber)); color:#fff; font-weight:900; font-size:1rem;
+  box-shadow:0 6px 14px rgba(255,107,87,.3)}
+.sec h2{margin:0; font-size:clamp(1.2rem,3vw,1.55rem); font-weight:900}
+.sec-p{color:var(--mut); line-height:2; font-size:.93rem; margin:8px 0 16px}
+.tbl-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:16px; background:#fff; margin-bottom:14px}
+.tbl{width:100%; border-collapse:collapse; min-width:560px}
+.tbl th{background:#FFF1EA; text-align:right; padding:11px 14px; font-size:.82rem; white-space:nowrap}
+.tbl td{padding:11px 14px; border-top:1px solid var(--line); font-size:.88rem; vertical-align:top; line-height:1.9}
+.tbl tr:hover td{background:#FFFBF8}
+.k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#F1F3F7; color:#31405C;
+  padding:2px 7px; border-radius:7px; font-size:.82em; direction:ltr; unicode-bidi:isolate; display:inline-block}
+.code{direction:ltr; text-align:left; background:#1B2130; color:#DCE3F2; border-radius:16px; padding:18px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; line-height:1.8;
+  overflow-x:auto; white-space:pre; margin:0 0 14px}
+.code .c{color:#7E8AA5}
+.erd{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; margin-bottom:14px}
+.erdc{background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden}
+.erdc h4{margin:0; padding:11px 14px; background:#FFF1EA; font-size:.92rem; font-weight:800}
+.erdc ul{margin:0; padding:10px 14px 12px; list-style:none; font-family:ui-monospace,Menlo,monospace;
+  font-size:.76rem; color:#41506A; line-height:2.1; direction:ltr; text-align:left}
+.erdc .rel{padding:0 14px 12px; color:var(--mut); font-size:.76rem; font-weight:600}
+.arch{display:flex; flex-direction:column; gap:10px; margin-bottom:14px}
+.arow{display:flex; gap:8px; flex-wrap:wrap; align-items:stretch}
+.node{flex:1; min-width:150px; background:#fff; border:1.5px solid var(--line); border-radius:16px;
+  padding:12px; text-align:center; font-weight:800; font-size:.88rem}
+.node small{display:block; font-weight:600; color:var(--mut); font-size:.72rem; line-height:1.7; margin-top:3px}
+.node.hot{border-color:var(--coral); background:#FFF6F1}
+.node.gpu{border-color:#8B5CF6; background:#F7F3FF}
+.arr{align-self:center; color:var(--mut); font-weight:900; padding:0 2px}
+.phase{background:#fff; border:1px solid var(--line); border-inline-start:4px solid var(--coral);
+  border-radius:14px; padding:14px 16px; margin-bottom:10px}
+.phase b{font-size:.95rem}
+.phase .muted{margin-top:4px}
+.kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-bottom:14px}
+.kpi{background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px}
+.kpi b{display:block; font-size:1.05rem; color:var(--coral-d)}
+.kpi span{font-size:.78rem; color:var(--mut); font-weight:600; line-height:1.8; display:block; margin-top:3px}
+.foot-note{background:#FFF8E9; border:1px solid #F5DFB0; color:#8A6414; border-radius:16px; padding:14px 16px;
+  font-size:.84rem; line-height:2; font-weight:600; margin-top:26px}
+.note{background:#EDF7F5; border:1px solid #BFDFD9; color:#1F6A60; border-radius:16px; padding:13px 16px;
+  font-size:.84rem; line-height:2; font-weight:600; margin:0 0 14px}
+/* ===== Reference photo & capture ===== */
+.refprev{background:var(--lav); border-radius:16px; padding:14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:10px}
+.refprev img{max-width:100%; max-height:260px; border-radius:14px; object-fit:cover; border:1px solid var(--line)}
+.guidbox{background:#EDF7F5; border:1px solid #BFDFD9; border-radius:14px; padding:12px 14px; font-size:.83rem; line-height:2.1; color:#1F6A60; margin-bottom:10px; font-weight:600}
+.skel{background:linear-gradient(180deg,#FFF3E8,#FBE7EF); border-radius:16px; border:1px solid var(--line); position:relative; padding:10px; margin-bottom:10px}
+.skel svg{width:110px; display:block; margin:0 auto; height:auto}
+/* ===== Try-on user photo ===== */
+.photo-wrap{position:relative; border-radius:22px; overflow:hidden; border:1px solid var(--line); background:#fff; margin-bottom:12px}
+.photo-wrap img{width:100%; max-height:420px; object-fit:cover; object-position:top center; display:block}
+.band{position:absolute; left:5%; right:5%; border-radius:12px; opacity:.55; border:2px dashed #fff; display:grid; place-items:center; font-size:.72rem; font-weight:800; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.6); transition:.3s}
+#bandTop{top:12%; height:32%} #bandLegs{top:47%; height:38%} #bandShoes{top:87%; height:10%}
+.ph-tag{position:absolute; bottom:8px; left:8px; right:8px; background:rgba(18,20,27,.78); color:#fff; font-size:.66rem; padding:5px 8px; border-radius:10px; text-align:center; font-weight:700}
+.rej{border-color:#F3B6B6 !important; background:#FFF6F6 !important}
+/* ===== Responsive ===== */
+@media (max-width:880px){ .side-blurb{display:none} .stage{padding-top:18px} }
+@media (max-width:520px){
+  body{background:var(--bg)}
+  .topbar{padding:10px 12px; gap:8px; flex-wrap:wrap; row-gap:8px}
+  .modebtns{flex-wrap:wrap}
+  .brand small{display:none}
+  .modebtn{padding:7px 10px; font-size:.76rem; border-radius:12px}
+  .brand span:not(.logo){font-size:.85rem}
+  .stage{padding:10px 0 30px}
+  .phone{width:100%; height:100dvh; min-height:480px; border:none; border-radius:0; box-shadow:none}
+  .notch{display:none}
+  .docwrap{padding:18px 14px 80px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🧥</span>
+    <span>طلعتك<small>Talaatak AI — نموذج تفاعلي لفريق التطوير</small></span>
+  </div>
+  <div class="modebtns">
+    <button class="modebtn active" id="btnProto" onclick="setMode('proto')">📱 النموذج التفاعلي</button>
+    <button class="modebtn" id="btnDocs" onclick="setMode('docs')">📄 الوثيقة التقنية</button>
+  </div>
+</header>
+
+<!-- ================= PROTOTYPE ================= -->
+<div class="stage" id="stageWrap">
+  <aside class="side-blurb">
+    <h1>مساعد الأناقة <em>بالذكاء الاصطناعي</em></h1>
+    <p>يصوّر المستخدم ملابسه (قمصان، بناطيل، تيشيرتات، بدل، أحذية…) وصورته الشخصية، ويحدد المناسبة (مقابلة عمل، فرح، خطوبة…) والمنطقة (المنيا، الصعيد، القاهرة) ونوع المكان (قاعة مغلقة، مفتوحة، الشارع) — والذكاء الاصطناعي يركّب له الطقم الأنسب من ملابسه، ويعرض صورتك بهذا الطقم عبر التجربة الافتراضية.</p>
+    <div class="howto">
+      <b>كيف تختبر النموذج؟</b>
+      <ol>
+        <li>حدد جنسك عند الدخول — الخزانة والتوصيات تتفلتر عليه</li>
+        <li>سجّل الدخول (أي رقم + الكود <span class="ltr">1234</span>)</li>
+        <li>من <b>حسابي</b>: سجّل صورتك المرجعية (صورة كاملة حد يصورها، أو سيلفي مرآة) — التجربة تتم على نسختك</li>
+        <li>أضف قطع للخزانة عبر زر <b>+</b> — جرّب تضيف «فستان سواريه» وملفك رجالي: سياسة المحتوى ترفضه</li>
+        <li>من تبويب <b>الاستايل</b>: مناسبة → منطقة → مكان → «اقترح لي» (في الصعيد الجلابية تتصدر المناسبات)</li>
+        <li>بدّل للوثيقة التقنية من الأعلى (معمارية + تكاليف)</li>
+      </ol>
+    </div>
+    <span class="demo-pill">⚠️ بيانات تجريبية (Demo Data) لأغراض العرض فقط</span>
+  </aside>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span class="ltr">9:41</span><span>📶 🔋</span></div>
+
+    <!-- Splash -->
+    <section class="screen" id="scr-splash">
+      <div class="splashbg">
+        <div class="logo-big">🧥</div>
+        <h1 style="margin:0; font-size:2rem">طلعتك</h1>
+        <p style="opacity:.9; font-weight:700; margin:6px 0 0">Talaatak AI — استايلك… بذكاء اصطناعي</p>
+        <div class="spin"></div>
+      </div>
+    </section>
+
+    <!-- Onboarding -->
+    <section class="screen" id="scr-onboard">
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn btn-g btn-sm" onclick="go('scr-auth', false)">تخطي</button>
+      </div>
+      <div class="centerbox">
+        <div class="oslide on" data-slide="0">
+          <div class="big">📸</div>
+          <div class="h1">صوّر خزانتك</div>
+          <p class="muted">ضمّن كل قطعة عندك — قمصان، بناطيل، تيشيرتات، بدل، أحذية — والذكاء الاصطناعي يتعرف عليها تلقائيًا: النوع، الألوان، مستوى الرسمية، والنقشة.</p>
+        </div>
+        <div class="oslide" data-slide="1">
+          <div class="big">🧠</div>
+          <div class="h1">حدد المناسبة والمكان</div>
+          <p class="muted">مقابلة عمل؟ فرح؟ خطوبة؟ اختر المناسبة والمنطقة (المنيا، الصعيد، القاهرة…) ونوع المكان — قاعة مغلقة أو مفتوحة أو الشارع — والموديل يراعي الجو والثقافة.</p>
+        </div>
+        <div class="oslide" data-slide="2">
+          <div class="big">🪄</div>
+          <div class="h1">جرّب الطقم قبل لبسه</div>
+          <p class="muted">سجّل صورتك المرجعية مرة واحدة — صورة كاملة بواسطة حد يصورك أو سيلفي أمام مرآة — والذكاء الاصطناعي يركّب الطقم على نسختك الرقمية أو صورتك الحقيقية قبل المناسبة.</p>
+        </div>
+        <div class="dots" id="odots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+        <button class="btn btn-p" id="obtn" onclick="onbNext()">التالي</button>
+      </div>
+    </section>
+
+    <!-- Auth -->
+    <section class="screen" id="scr-auth">
+      <div class="centerbox">
+        <div class="logo-big">🧥</div>
+        <div class="h1" style="text-align:center">أهلاً بيك في <span style="color:var(--coral)">طلعتك</span></div>
+        <p class="muted" style="text-align:center; margin-bottom:12px">سجّل برقم موبايلك وهنرسل لك كود تأكيد (OTP)</p>
+        <div class="grplbl" style="text-align:center">حدد جنسك <span class="muted" style="font-weight:600">(بيفلتر الخزانة والملابس)</span></div>
+        <div class="chiprow" id="genderChips" style="justify-content:center; margin-bottom:14px">
+          <button class="chip sel" data-gender="m">👦 ذكر</button>
+          <button class="chip" data-gender="f">👩 أنثى</button>
+        </div>
+        <input class="field ltr" id="phoneInput" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" style="text-align:center; margin-bottom:10px">
+        <button class="btn btn-p" onclick="sendOTP()">إرسال الكود 📲</button>
+        <div id="otpArea" style="display:none">
+          <div class="otp">
+            <input class="otpin" maxlength="1" inputmode="numeric">
+            <input class="otpin" maxlength="1" inputmode="numeric">
+            <input class="otpin" maxlength="1" inputmode="numeric">
+            <input class="otpin" maxlength="1" inputmode="numeric">
+          </div>
+          <button class="btn btn-dark" onclick="verifyOTP()">تأكيد ودخول ✅</button>
+        </div>
+        <div class="row" style="justify-content:center; margin-top:14px">
+          <span class="badge-demo">Demo: أي رقم + الكود 1234</span>
+        </div>
+        <button class="btn btn-g" style="margin-top:10px" onclick="go('scr-home', false)">دخول كضيف (تجربة سريعة)</button>
+      </div>
+    </section>
+
+    <!-- Home -->
+    <section class="screen" id="scr-home">
+      <div class="hero">
+        <p class="hello">أهلاً يا أحمد 👋</p>
+        <p class="muted">جاهز تحدد طلعتك للمناسبة الجاية؟</p>
+        <div class="row">
+          <button class="btn btn-dark btn-sm" style="background:#fff; color:var(--coral-d)" onclick="go('scr-style')">🎯 اقترح لي طقم</button>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.4)" onclick="go('scr-additem')">+ قطعة جديدة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="weather">
+            <span style="font-size:2rem">🌤️</span>
+            <div>
+              <div><b>المنيا</b> <span class="wtemp" style="font-size:1.15rem; color:var(--coral-d)">29°</span></div>
+              <span class="muted" style="font-size:.76rem">مشمس جزئيًا — الجو مناسب للطبقات الخفيفة</span>
+            </div>
+          </div>
+          <span class="badge-demo" style="margin-inline-start:auto">تجريبي</span>
+        </div>
+        <p class="muted" style="margin:8px 0 0; font-size:.76rem">في الإنتاج: <span class="k">GET /weather?region=المنيا</span> من OpenWeather + موقع GPS</p>
+      </div>
+      <div class="statrow">
+        <div class="stat"><b id="statItems">21</b><span>قطعة في الخزانة</span></div>
+        <div class="stat"><b id="statSaved">0</b><span>طقم محفوظ</span></div>
+        <div class="stat"><b style="font-size:.95rem; color:var(--coral-d)">Autumn</b><span>تحليل الألوان</span></div>
+      </div>
+      <div class="card">
+        <div class="h2s">🗓️ مناسباتك القادمة</div>
+        <div class="up-item">
+          <span class="up-em">💍</span>
+          <div class="grow">
+            <b style="font-size:.9rem">فرح صاحبك محمود</b>
+            <div class="muted">الجمعة القادمة — قاعة مغلقة، المنيا</div>
+          </div>
+          <button class="btn btn-g btn-sm" onclick="quickOcc('فرح')">جهّزلي طقم</button>
+        </div>
+        <div class="up-item">
+          <span class="up-em">💼</span>
+          <div class="grow">
+            <b style="font-size:.9rem">مقابلة عمل</b>
+            <div class="muted">الأحد 10 صباحًا — شركة بالقاهرة</div>
+          </div>
+          <button class="btn btn-g btn-sm" onclick="quickOcc('مقابلة عمل')">جهّزلي طقم</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h2s">✨ اقتراح اليوم</div>
+        <p class="muted" style="margin-top:0">الجو في المنيا النهاردة 29° — جاكيت خفيف فوق تيشيرت بولو مع جينز و سنيكرز أبيض: رايق للخروجات النهارية.</p>
+        <button class="btn btn-p" onclick="go('scr-style')">شوف الأطقم المقترحة</button>
+      </div>
+    </section>
+
+    <!-- Wardrobe -->
+    <section class="screen" id="scr-wardrobe">
+      <div class="shead">
+        <h2>👜 خزانتي</h2>
+        <span class="score-badge" id="wardCount">21 قطعة</span>
+      </div>
+      <p class="h-sub">كل قطعة اتحللت بالـ AI: النوع، الألوان، مستوى الرسمية (1–5)، والنقشة.</p>
+      <div class="filters" id="wardFilters">
+        <button class="chip sel" onclick="filterWard('الكل', this)">الكل</button>
+        <button class="chip" onclick="filterWard('قمصان', this)">👔 قمصان وبلوزات</button>
+        <button class="chip" onclick="filterWard('تيشيرتات', this)">👕 تيشيرتات</button>
+        <button class="chip" onclick="filterWard('بناطيل', this)">👖 بناطيل</button>
+        <button class="chip" onclick="filterWard('جواكيت وبدل', this)">🧥 جواكيت وبدل</button>
+        <button class="chip" onclick="filterWard('جلاليب وعبايات', this)">🥋 جلاليب وعبايات</button>
+        <button class="chip" onclick="filterWard('فساتين سواريه', this)">👗 فساتين سواريه</button>
+        <button class="chip" onclick="filterWard('أحذية', this)">👟 أحذية</button>
+        <button class="chip" onclick="filterWard('إكسسوارات', this)">⌚ إكسسوارات</button>
+      </div>
+      <div class="wgrid" id="wardGrid"></div>
+      <button class="btn btn-p" style="margin-top:14px" onclick="go('scr-additem')">+ ضمّن قطعة جديدة</button>
+    </section>
+
+    <!-- Add item -->
+    <section class="screen" id="scr-additem">
+      <div class="shead">
+        <button class="backbtn" onclick="back()">→</button>
+        <h2>ضمّن قطعة</h2>
+      </div>
+      <div id="addStep1">
+        <p class="h-sub">اختار نوع القطعة وبعدين هيوجّه الكاميرا — الـ AI هيتعرف عليها لوحده.</p>
+        <div class="cats">
+          <button class="catbtn" onclick="pickCat('قمصان')"><span class="em">👔</span> قمصان وبلوزات</button>
+          <button class="catbtn" onclick="pickCat('تيشيرتات')"><span class="em">👕</span> تيشيرتات</button>
+          <button class="catbtn" onclick="pickCat('بناطيل')"><span class="em">👖</span> بناطيل</button>
+          <button class="catbtn" onclick="pickCat('جواكيت وبدل')"><span class="em">🧥</span> جواكيت وبدل</button>
+          <button class="catbtn" onclick="pickCat('جلاليب وعبايات')"><span class="em">🥋</span> جلاليب وعبايات</button>
+          <button class="catbtn" onclick="pickCat('فساتين سواريه')"><span class="em">👗</span> فساتين سواريه</button>
+          <button class="catbtn" onclick="pickCat('أحذية')"><span class="em">👟</span> أحذية</button>
+          <button class="catbtn" onclick="pickCat('إكسسوارات')"><span class="em">⌚</span> إكسسوارات</button>
+        </div>
+        <div class="note" style="margin-top:14px">في الإنتاج: <span class="k">POST /wardrobe/items</span> multipart — الصورة تروح للـ pipeline (إشراف NSFW ووسم الجنس → إزالة خلفية rembg → تصنيف CLIP → استخراج ألوان k-means) وترجع موسومة خلال ~3 ثوانٍ. أي قطعة لا تطابق جنس ملفك تُرفض قبل التخزين (سياسة ملاءمة المحتوى).</div>
+      </div>
+      <div id="addStep2" style="display:none">
+        <div class="camframe">
+          <div class="big" id="camEmoji">👔</div>
+          <b id="camCat">قمصان</b>
+          <p class="muted" style="margin:6px 0 0">وجّه الكاميرا على القطعة في إضاءة كويسة</p>
+          <div id="scanbar" style="display:none"><div class="scanline"></div></div>
+        </div>
+        <div id="scanStatus" class="muted" style="text-align:center; min-height:22px">جاهز للتصوير</div>
+        <button class="btn btn-p" id="scanBtn" onclick="runScan()">📷 ابدأ المسح بالـ AI</button>
+      </div>
+      <div id="addResult" style="display:none">
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <span style="font-size:1.8rem" id="resEmoji">👔</span>
+            <div class="grow">
+              <b style="color:var(--ok)">✅ الـ AI اكتشف القطعة</b>
+              <div class="muted" style="font-size:.76rem">ثقة التصنيف: <b class="ltr" id="resConf">94%</b></div>
+            </div>
+          </div>
+          <input class="field" id="resName" style="margin-bottom:10px">
+          <div class="row" style="flex-wrap:wrap; gap:8px; margin-bottom:8px">
+            <span class="chip sel" style="pointer-events:none" id="resCat">قمصان</span>
+            <span class="chip" style="pointer-events:none" id="resF">رسمية 4/5</span>
+            <span class="chip" style="pointer-events:none" id="resSeason">☀️ صيفي</span>
+          </div>
+          <div class="row"><span class="muted" style="font-size:.8rem">الألوان المستخرجة:</span><span class="swatches" id="resSw"></span></div>
+        </div>
+        <button class="btn btn-p" onclick="confirmAdd()">✓ إضافة للخزانة</button>
+        <button class="btn btn-g" style="margin-top:10px" onclick="resetAdd()">🔄 إعادة التصوير</button>
+      </div>
+      <div id="addRej" style="display:none">
+        <div class="card rej">
+          <b style="color:#B3261E">🚫 مرفوض — سياسة ملاءمة المحتوى (Gender-Garment Policy)</b>
+          <p class="muted" style="margin:8px 0 0" id="rejText"></p>
+          <p class="muted" style="margin:8px 0 0; font-size:.76rem">لو ده اختيارك الصحيح، عدّل الجنس من الملف الشخصي — سياسة التطبيق تمنع تخزين أو عرض ملابس لا تطابق جنس الملف، ولا تُخزن الصورة المرفوضة إطلاقًا.</p>
+        </div>
+        <button class="btn btn-g" onclick="resetAdd()">رجوع</button>
+      </div>
+    </section>
+
+    <!-- Style wizard -->
+    <section class="screen" id="scr-style">
+      <div class="shead">
+        <button class="backbtn" onclick="back()">→</button>
+        <h2>🎯 طقم جديد</h2>
+      </div>
+      <div class="wsteps"><span class="sdot on" id="wd1"></span><span class="sdot" id="wd2"></span><span class="sdot" id="wd3"></span></div>
+
+      <div id="ws1">
+        <div class="h2s">إيه المناسبة؟</div>
+        <div class="chiprow" id="occChips"></div>
+        <button class="btn btn-p" style="margin-top:18px" id="n1" disabled onclick="wNext(2)">التالي ←</button>
+      </div>
+
+      <div id="ws2" style="display:none">
+        <div class="grplbl">📍 فين؟ (المنطقة)</div>
+        <div class="chiprow" id="regionChips"></div>
+        <div class="grplbl">🏠 نوع المكان</div>
+        <div class="chiprow" id="venueChips"></div>
+        <div class="grplbl">🕐 الوقت <span class="muted" style="font-weight:600">(اختياري)</span></div>
+        <div class="chiprow" id="timeChips"></div>
+        <div class="row" style="gap:10px; margin-top:18px">
+          <button class="btn btn-g" style="flex:.7" onclick="wNext(1)">→ رجوع</button>
+          <button class="btn btn-p" id="n2" disabled onclick="wNext(3)">التالي ←</button>
+        </div>
+      </div>
+
+      <div id="ws3" style="display:none">
+        <div class="card" id="summaryCard"></div>
+        <button class="btn btn-p" onclick="recommend()">🪄 اقترح لي الطقم</button>
+        <button class="btn btn-g" style="margin-top:10px" onclick="wNext(2)">تعديل الاختيارات</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen" id="scr-results">
+      <div class="shead">
+        <button class="backbtn" onclick="back()">→</button>
+        <h2>الأطقم المقترحة</h2>
+        <button class="chip" onclick="reroll()">🔄 خلط تاني</button>
+      </div>
+      <div class="card" id="resContext"></div>
+      <div id="resultsList"></div>
+    </section>
+
+    <!-- Outfit detail -->
+    <section class="screen" id="scr-detail">
+      <div class="shead">
+        <button class="backbtn" onclick="back()">→</button>
+        <h2>تفاصيل الطقم</h2>
+        <span class="score-badge" id="detailScore"></span>
+      </div>
+      <div class="card" id="detailList"></div>
+      <div class="card">
+        <div class="h2s">🧠 ليه الطقم ده؟ (تفسير الـ AI)</div>
+        <ul class="reasons" id="detailReasons"></ul>
+      </div>
+      <div class="card">
+        <div class="h2s">💡 نصائح التجهيز</div>
+        <ul class="reasons" id="detailTips"></ul>
+      </div>
+      <div class="row" style="gap:10px">
+        <button class="btn btn-g" style="flex:.8" onclick="back()">رجوع</button>
+        <button class="btn btn-p" onclick="startTryon(currentIdx)">🪄 جرّبه افتراضيًا</button>
+      </div>
+    </section>
+
+    <!-- Try-on -->
+    <section class="screen" id="scr-tryon">
+      <div class="shead">
+        <button class="backbtn" onclick="back()">→</button>
+        <h2>🪄 التجربة الافتراضية</h2>
+      </div>
+      <div class="avatarbox">
+        <svg viewBox="0 0 200 330" id="tryonSvg" role="img" aria-label="نسختك الرقمية بالطقم المقترح">
+          <!-- head -->
+          <path d="M78 40 Q78 18 100 18 Q122 18 122 40 Q122 44 121 48 Q120 62 100 64 Q80 62 79 48 Q78 44 78 40Z" fill="#2B211C" id="av-hair"/>
+          <circle cx="100" cy="44" r="24" fill="#C98A5B" id="av-face"/>
+          <path d="M78 38 Q80 22 100 21 Q120 22 122 38 Q114 30 100 30 Q86 30 78 38Z" fill="#2B211C" id="av-hair2"/>
+          <rect x="92" y="64" width="16" height="12" fill="#B87B4F"/>
+          <!-- long hair (نسخة حريمي) -->
+          <g id="av-hairF" opacity="0" fill="#2B211C">
+            <path d="M76 38 Q68 74 72 112 Q82 108 82 90 Q76 60 84 42Z"/>
+            <path d="M124 38 Q132 74 128 112 Q118 108 118 90 Q124 60 116 42Z"/>
+          </g>
+          <!-- torso / shirt -->
+          <path d="M100 76 Q84 76 74 84 L66 92 Q62 97 63 104 L70 168 L130 168 L137 104 Q138 97 134 92 L126 84 Q116 76 100 76Z" fill="#1F3B63" id="av-shirt"/>
+          <!-- arms -->
+          <rect x="52" y="94" width="16" height="74" rx="8" fill="#1F3B63" id="av-sleeveL"/>
+          <rect x="132" y="94" width="16" height="74" rx="8" fill="#1F3B63" id="av-sleeveR"/>
+          <circle cx="60" cy="174" r="8" fill="#C98A5B" id="av-handL"/>
+          <circle cx="140" cy="174" r="8" fill="#C98A5B" id="av-handR"/>
+          <!-- jacket panels -->
+          <path d="M74 84 L66 92 Q62 97 63 104 L72 176 L88 172 L80 96 Q76 86 74 84Z" fill="#5A6270" id="av-jacketL" opacity="0"/>
+          <path d="M126 84 L134 92 Q138 97 137 104 L128 176 L112 172 L120 96 Q124 86 126 84Z" fill="#5A6270" id="av-jacketR" opacity="0"/>
+          <!-- bow tie -->
+          <path d="M92 80 L100 84 L108 80 L108 90 L100 86 L92 90Z" fill="#7C2D3E" id="av-bow" opacity="0"/>
+          <!-- buttons -->
+          <circle cx="100" cy="112" r="2.4" fill="rgba(255,255,255,.75)" id="av-btn1"/>
+          <circle cx="100" cy="128" r="2.4" fill="rgba(255,255,255,.75)" id="av-btn2"/>
+          <circle cx="100" cy="144" r="2.4" fill="rgba(255,255,255,.75)" id="av-btn3"/>
+          <!-- collar -->
+          <path d="M88 76 L100 88 L112 76 L118 80 L100 94 L82 80Z" fill="#FFFFFF" id="av-collar" opacity=".9"/>
+          <!-- pants -->
+          <path d="M72 168 L128 168 L126 250 L108 250 L103 200 L97 200 L92 250 L74 250Z" fill="#2B2D33" id="av-pants"/>
+          <!-- جلابية / عباية / فستان (كامل فوق البنطلون) -->
+          <path d="M70 80 Q100 72 130 80 L140 176 Q124 190 122 252 L78 252 Q76 190 60 176Z" fill="#1F3B63" id="av-dress" opacity="0"/>
+          <!-- shoes -->
+          <path d="M74 250 L92 250 L93 268 Q93 274 86 274 L66 274 Q62 274 63 268 Q66 258 74 250Z" fill="#1C1D22" id="av-shoeL"/>
+          <path d="M108 250 L126 250 Q134 258 137 268 Q138 274 134 274 L114 274 Q107 274 107 268Z" fill="#1C1D22" id="av-shoeR"/>
+        </svg>
+        <div class="tryon-overlay" id="tryonOverlay">
+          <span class="big">🪄</span>
+          <b id="tryonStatus">جاري التجهيز…</b>
+          <div class="prog" style="width:70%"><i id="tryonProg"></i></div>
+        </div>
+      </div>
+      <div id="tryonPhotoWrap" class="photo-wrap" style="display:none">
+        <img id="tryonUserPhoto" alt="صورتك المرجعية بالطقم">
+        <div class="band" id="bandTop"><span>القطعة العلوية</span></div>
+        <div class="band" id="bandLegs"><span>القطعة السفلية</span></div>
+        <div class="band" id="bandShoes"><span>الحذاء</span></div>
+        <span class="ph-tag">محاكاة تركيب — في الإنتاج IDM-VTON يولّد صورتك النهائية بالطقم</span>
+      </div>
+      <div class="chiprow" id="tryonModeRow" style="margin-bottom:12px">
+        <button class="chip sel" id="tmAvatar" onclick="setTryonMode('avatar')">👤 نسختك الرقمية</button>
+        <button class="chip" id="tmPhoto" onclick="setTryonMode('photo')">🖼️ صورتك الحقيقية</button>
+      </div>
+      <div class="card">
+        <b style="font-size:.92rem" id="tryonTitle">طقم مقترح</b>
+        <div class="pieces" id="tryonPieces"></div>
+      </div>
+      <div class="note" id="tryonNote">النسخة الرقمية مبنية من صورتك المرجعية (بشرة/شعر/بنية) — وفي الإنتاج: صورة كاملة أو سيلفي مرآة تمر على <span class="k">MediaPipe Pose</span>، ثم <b class="ltr">IDM-VTON / OOTDiffusion</b> على GPU يولّد صورتك الحقيقية بالطقم (Serverless ≈ <span class="ltr">0.05–0.15$</span> للصورة) والنتيجة async عبر <span class="k">GET /tryon/{job_id}</span>.</div>
+      <div class="row" style="gap:10px">
+        <button class="btn btn-g" style="flex:.8" onclick="back()">رجوع للأطقم</button>
+        <button class="btn btn-p" onclick="saveOutfit()">💾 احفظ الطقم</button>
+      </div>
+    </section>
+
+    <!-- Profile -->
+    <section class="screen" id="scr-profile">
+      <div class="shead"><h2>حسابي</h2></div>
+      <div class="card" style="text-align:center">
+        <div class="logo-big" style="width:72px; height:72px; font-size:1.9rem; margin-bottom:10px">🧑</div>
+        <div class="h1" style="font-size:1.1rem">أحمد محمود</div>
+        <p class="muted" style="margin:2px 0 10px">المنيا — الصعيد 📍</p>
+        <div class="grplbl" style="text-align:center">الجنس <span class="muted" style="font-weight:600">(يفلتر الخزانة ويفعّل سياسة الملاءمة)</span></div>
+        <div class="chiprow" id="genderChipsP" style="justify-content:center; margin-bottom:12px">
+          <button class="chip sel" data-gender="m">👦 رجالي</button>
+          <button class="chip" data-gender="f">👩 حريمي</button>
+        </div>
+        <div class="row" style="justify-content:center; flex-wrap:wrap; gap:8px">
+          <span class="chip sel" style="pointer-events:none">نوع الجسم: مستطيل</span>
+          <span class="chip sel" style="pointer-events:none">بشرة: مانيل متوسط دافئ</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h2s">📸 صورتك المرجعية <span class="badge-demo">للتجربة الافتراضية</span></div>
+        <p class="muted" style="margin-top:0">التجربة تتم على <b>نسخة رقمية منك</b> أو على <b>صورتك الحقيقية</b>. سجّل صورتك مرة واحدة: صورة كاملة بواسطة حد يصورك، أو سيلفي أمام مرآة بالحجم الطبيعي.</p>
+        <div id="refPreview" class="refprev">
+          <span style="font-size:2.2rem">👤</span>
+          <div class="muted">لسه مفيش صورة مرجعية — النسخة الرقمية الافتراضية مستخدمة</div>
+        </div>
+        <div class="chiprow">
+          <button class="chip" onclick="capMode('full')">📷 صورة كاملة (حد يصورك)</button>
+          <button class="chip" onclick="capMode('mirror')">🪞 سيلفي مرآة</button>
+          <button class="chip" onclick="document.getElementById('photoFile').click()">⬆️ من الجهاز</button>
+        </div>
+        <input type="file" id="photoFile" accept="image/*" style="display:none" onchange="onPhotoFile(this)">
+        <div id="capGuide" style="display:none; margin-top:12px"></div>
+        <div id="capScanWrap" style="display:none; margin-top:12px">
+          <div class="skel">
+            <svg viewBox="0 0 120 190" aria-hidden="true">
+              <g stroke="#E8875A" stroke-width="2.5" fill="none" stroke-linecap="round">
+                <line x1="60" y1="34" x2="60" y2="100"/>
+                <line x1="60" y1="48" x2="32" y2="80"/><line x1="60" y1="48" x2="88" y2="80"/>
+                <line x1="60" y1="100" x2="44" y2="145"/><line x1="60" y1="100" x2="76" y2="145"/>
+              </g>
+              <g fill="#FF6B57">
+                <circle cx="60" cy="24" r="10"/>
+                <circle cx="60" cy="34" r="3"/><circle cx="60" cy="48" r="3"/><circle cx="60" cy="100" r="3"/>
+                <circle cx="32" cy="80" r="3"/><circle cx="88" cy="80" r="3"/>
+                <circle cx="44" cy="145" r="3"/><circle cx="76" cy="145" r="3"/>
+              </g>
+            </svg>
+            <div class="scanline"></div>
+          </div>
+          <div id="capStatus" class="muted" style="text-align:center; min-height:20px">جاهز للتصوير</div>
+        </div>
+        <div id="capResult" style="display:none; margin-top:12px">
+          <div class="card" style="background:#F4FBF6; border-color:#BFEAD0">
+            <b style="color:var(--ok)">✅ استخرجنا ملامحك من الصورة</b>
+            <div class="ctx-strip" style="margin-top:10px">
+              <span class="ctx-item"><span class="ci">🎨</span><div>درجة البشرة<small><span class="swatch" id="capSkinSw" style="width:16px;height:16px;display:inline-block;vertical-align:middle"></span> <span id="capSkin">—</span></small></div></span>
+              <span class="ctx-item"><span class="ci">💇</span><div>الشعر<small id="capHair">—</small></div></span>
+              <span class="ctx-item"><span class="ci">🏋️</span><div>البنية<small id="capBuild">—</small></div></span>
+              <span class="ctx-item"><span class="ci">📏</span><div>الطول<small id="capHeight">—</small></div></span>
+            </div>
+          </div>
+          <button class="btn btn-p" onclick="applyExtraction()">✓ استخدم النسخة دي</button>
+          <button class="btn btn-g" style="margin-top:10px" onclick="capMode(capModeVal)">🔄 إعادة التصوير</button>
+        </div>
+        <p class="muted" style="margin:12px 0 0; font-size:.76rem">في الإنتاج: <span class="k">POST /me/analyze</span> — MediaPipe Pose يستخرج <span class="ltr">33</span> نقطة مفصل ويحسب المقاسات ونوع الجسم، ودرجة البشرة من عينات الوجه. صورك مشفّرة وتُحذف مع حذف الحساب خلال 24 ساعة.</p>
+      </div>
+      <div class="card">
+        <div class="h2s">🎨 تحليل الألوان الموسمي <span class="badge-demo">من صورة سيلفي</span></div>
+        <p class="muted" style="margin:0 0 10px">نوعك: <b>Autumn Warm</b> — الألوان الدافئة تليق بيك أكتر:</p>
+        <div class="swatches">
+          <span class="swatch" style="background:#D9C9A8" title="بيج"></span>
+          <span class="swatch" style="background:#6B7A3F" title="زيتوني"></span>
+          <span class="swatch" style="background:#1F3B63" title="كحلي"></span>
+          <span class="swatch" style="background:#7C2D3E" title="عنابي"></span>
+          <span class="swatch" style="background:#7A4E2D" title="بني"></span>
+          <span class="swatch" style="background:#F4EFE6" title="عاجي"></span>
+        </div>
+        <p class="muted" style="margin:10px 0 0; font-size:.78rem">يُحسب مرة واحدة عبر MediaPipe + عينات بكسل من الوجه، ويتحدّث لو طلب المستخدم.</p>
+      </div>
+      <div class="card">
+        <div class="h2s">📏 القياسات</div>
+        <div class="grid2">
+          <div><span class="muted">الطول</span><input class="field ltr" id="heightField" value="175 cm" style="margin-top:4px"></div>
+          <div><span class="muted">الوزن</span><input class="field ltr" value="78 kg" style="margin-top:4px"></div>
+        </div>
+        <p class="muted" style="margin:10px 0 0; font-size:.78rem">نصيحة الموديل لنوع جسمك: طبقات واضحة + خطوط عمودية + بنطلون بقصّة مستقيمة.</p>
+      </div>
+      <div class="card">
+        <div class="h2s">⚙️ تفضيلات</div>
+        <div class="up-item"><b class="grow" style="font-size:.9rem">منطقة افتراضية</b><span class="chip sel" style="pointer-events:none">المنيا</span></div>
+        <div class="up-item" style="flex-wrap:wrap"><b class="grow" style="font-size:.9rem">الجلابية في مناسبات الصعيد</b>
+          <div class="chiprow" id="galChips">
+            <button class="chip sel" data-gal="on">🥋 الجلابية أولًا</button>
+            <button class="chip" data-gal="off">👔 الطقم الغربي</button>
+          </div>
+        </div>
+        <div class="up-item"><b class="grow" style="font-size:.9rem">تفسيرات بالعامية المصرية</b><span class="chip sel" style="pointer-events:none">مفعّلة</span></div>
+        <div class="up-item"><b class="grow" style="font-size:.9rem">سياسة ملاءمة المحتوى</b><span class="chip sel" style="pointer-events:none">🛡️ مفعّلة</span></div>
+      </div>
+      <button class="btn btn-g" onclick="toast('هنا خروج الحساب — في الإنتاج يمسح الصور خلال 24 ساعة 🗑️')">تسجيل خروج</button>
+    </section>
+
+    <div class="toast" id="toast"></div>
+
+    <nav class="tabbar">
+      <button class="tab active" data-nav="home" onclick="showTab('home')"><span class="ico">🏠</span><span class="tab-lbl">الرئيسية</span></button>
+      <button class="tab" data-nav="wardrobe" onclick="showTab('wardrobe')"><span class="ico">👜</span><span class="tab-lbl">الخزانة</span></button>
+      <span class="fabslot"><button class="fab" onclick="go('scr-additem')">+</button></span>
+      <button class="tab" data-nav="style" onclick="showTab('style')"><span class="ico">✨</span><span class="tab-lbl">الاستايل</span></button>
+      <button class="tab" data-nav="profile" onclick="showTab('profile')"><span class="ico">🧑</span><span class="tab-lbl">حسابي</span></button>
+    </nav>
+  </div>
+</div>
+
+<!-- ================= TECH DOCS ================= -->
+<main class="docwrap" id="docView" hidden>
+
+  <div class="doc-hero">
+    <h1>طلعتك — Talaatak AI 🧥</h1>
+    <p>وثيقة التصميم الكاملة لتطبيق موبايل ينسيق الملابس بالذكاء الاصطناعي: واجهات <b class="ltr">Flutter</b> + خادم ذكاء اصطناعي <b class="ltr">Python (FastAPI)</b>. تستهدف المستخدم المصري — من القاهرة للمنيا وأسيوط وأسوان — ويختار له الطقم الأنسب من خزانته حسب المناسبة والمكان والطقس، ثم يعاين نفسه بالطقم عبر التجربة الافتراضية.</p>
+  </div>
+
+  <nav class="toc">
+    <a href="#d1">01 نظرة عامة</a><a href="#d2">02 المعمارية</a><a href="#d3">03 خط أنابيب الـ AI</a><a href="#d4">04 قاعدة البيانات</a><a href="#d5">05 الـ API</a><a href="#d6">06 خريطة الشاشات</a><a href="#d7">07 خطة التنفيذ</a><a href="#d8">08 الفريق والتكاليف</a><a href="#d9">09 المخاطر والخصوصية</a>
+  </nav>
+
+  <!-- 01 -->
+  <div class="sec" id="d1"><span class="secnum">01</span><h2>نظرة عامة ونطاق الـ MVP</h2></div>
+  <p class="sec-p">الفكرة: التطبيق لا يبيع ملابس — هو ينسّق <b>ملابسك أنت</b>. المستخدم يضمّن خزانته الرقمية بتصوير قطعه (قمصان، بناطيل، تيشيرتات، بدل، أحذية، إكسسوارات)، ويلتقط صورة سيلفي واحدة تحلّل بشرته ونوع جسمه. عند الحاجة لمناسبة (مقابلة عمل، فرح، خطوبة، زفاف، عزاء، عزومة…) يحدد المنطقة (القاهرة/الجيزة/المنيا/الصعيد…) ونوع المكان (قاعة مغلقة، مكان مفتوح، الشارع، مكتب، منزل) — والنظام يركّب من خزانته الأطقم الأنسب مرتبة بنسبة مطابقة، مع تفسير بالعامية لكل اقتراح، ومعاينة افتراضية للصورة بالطقم.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>البند</th><th>القرار</th><th>التفصيل</th></tr>
+    <tr><td><b>المنصة</b></td><td>Flutter (Android أولاً)</td><td>مستخدمو الصعيد أغلبيتهم Android — iOS في المرحلة الثانية من نفس الكود.</td></tr>
+    <tr><td><b>الخادم</b></td><td>Python 3.11 + FastAPI</td><td>فصل الخدمات: وسم الصور، محرك التوصية، التجربة الافتراضية (Workers).</td></tr>
+    <tr><td><b>نطاق الـ MVP</b></td><td>خزانة + توصية + Avatar 2D</td><td>التجربة الافتراضية التوليدية (GAN/Diffusion) تُطلق كـ Beta بعد الـ MVP لتأمين التكلفة.</td></tr>
+    <tr><td><b>اللغة</b></td><td>عربي (عامية مصرية في التفسيرات)</td><td>الواجهة RTL كاملة، ومصطلحات تقنية إنجليزية للفريق.</td></tr>
+    <tr><td><b>الجنس والمناطق</b></td><td>ذكر / أنثى + الجلابية</td><td>الخزانة والتوصيات تتفلتر على جنس الملف، وأي قطعة مخالفة تُرفض وقت الرفع (سياسة ملاءمة المحتوى). في صعيد مصر (المنيا وأعلاها) الجلابية هي الرسمية للمناسبات فتتقدم تلقائيًا في التوصيات — بتفضيل قابل للإيقاف من المستخدم.</td></tr>
+    <tr><td><b>التجربة الافتراضية</b></td><td>نسخة رقمية من المستخدم / صورته الحقيقية</td><td>المستخدم يسجل صورة مرجعية (صورة كاملة بواسطة أحد، أو سيلفي مرآة بالحجم الطبيعي) → نسخة رقمية بملامحه فورًا، وعلى الصورة الحقيقية توليد IDM-VTON في Beta.</td></tr>
+    <tr><td><b>الدخول</b></td><td>رقم الموبايل + OTP</td><td>أعلى نسبة نجاح في السوق المصري مقارنة بـ Google/Apple Sign-in.</td></tr>
+    <tr><td><b>الربح (لاحقًا)</b></td><td>مفهوم مفتوح</td><td>شراكات متاجر محلية + ميزات Premium (أطقم غير محدودة/try-on متقدم).</td></tr>
+  </table></div>
+
+  <!-- 02 -->
+  <div class="sec" id="d2"><span class="secnum">02</span><h2>المعمارية العامة</h2></div>
+  <div class="arch">
+    <div class="arow">
+      <div class="node hot">📱 تطبيق Flutter<small>Riverpod للـ State · go_router للتنقل · dio للـ API · camera/image_picker للتصوير</small></div>
+      <span class="arr">⇄ HTTPS/JSON</span>
+      <div class="node hot">⚡ FastAPI Gateway<small>Auth OTP · Validation · Rate limiting · تقديم الطلبات</small></div>
+    </div>
+    <div class="arow">
+      <div class="node">🗄️ الخدمات الداخلية<small>Wardrobe Service · Recommendation Engine · Users/Profile</small></div>
+      <span class="arr">⇄</span>
+      <div class="node gpu">🤖 AI Workers (Celery + Redis)<small>وسم الصور · تحليل المستخدم · توليد التجربة الافتراضية</small></div>
+      <span class="arr">⇄</span>
+      <div class="node">🎨 Try-On GPU Endpoint<small>IDM-VTON / OOTDiffusion — Serverless أو GPU مخصص</small></div>
+    </div>
+    <div class="arow">
+      <div class="node">🐘 PostgreSQL 16<small>المستخدمون · الخزانة · الأطقم · الاقتراحات · التقييمات</small></div>
+      <span class="arr">⇄</span>
+      <div class="node">🪣 تخزين الصور S3/R2<small>صور القطع بعد إزالة الخلفية + صور المستخدمين + نتائج Try-On</small></div>
+      <span class="arr">⇄</span>
+      <div class="node">🌤️ خدمات خارجية<small>OpenWeather API للطقس · LLM API للتفسيرات بالعامية</small></div>
+    </div>
+  </div>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>الطبقة</th><th>التقنية</th><th>ملاحظات</th></tr>
+    <tr><td>واجهات</td><td><span class="k">Flutter 3.x + Dart</span></td><td><span class="k">Riverpod</span> (state), <span class="k">go_router</span>, <span class="k">dio</span> + interceptors للـ token، <span class="k">flutter_local_notifications</span> لتذكير المناسبات.</td></tr>
+    <tr><td>Gateway</td><td><span class="k">FastAPI + Uvicorn</span></td><td><span class="k">Pydantic v2</span> للـ schemas، <span class="k">OAuth2 JWT</span> مع refresh، <span class="k">slowapi</span> للحد من الطلبات.</td></tr>
+    <tr><td>المهام الثقيلة</td><td><span class="k">Celery + Redis</span></td><td>وسم الصور والـ try-on عمليات async — الرد فورًا بـ <span class="k">job_id</span> والتطبيق يتابع الحالة (polling/FCM).</td></tr>
+    <tr><td>قاعدة البيانات</td><td><span class="k">PostgreSQL 16</span></td><td><span class="k">SQLAlchemy 2 + Alembic</span> للهجرات. (pgvector اختياري لتشابه القطع مستقبلًا).</td></tr>
+    <tr><td>النشر</td><td><span class="k">Docker Compose → Nginx</span></td><td>يبدأ على VPS واحد، وفصل الـ GPU workers عند الحاجة فقط.</td></tr>
+  </table></div>
+  <div class="note">ليه Flutter + Python بالذكاء الاصطناعي مرتبط ببعض؟ لأن Flutter يعطي واجهة واحدة للاندرويد وiOS بأداء قريب من الناتيف، وPython هو البيت الطبيعي لنماذج الرؤية (PyTorch/rembg/MediaPipe) — التواصل بينهما REST/JSON فقط، ما فيش تعقيد cross-platform في طبقة الـ AI.</div>
+
+  <!-- 03 -->
+  <div class="sec" id="d3"><span class="secnum">03</span><h2>خط أنابيب الذكاء الاصطناعي (AI Pipeline)</h2></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>#</th><th>المرحلة</th><th>النموذج / الأداة</th><th>تفاصيل تشغيلية</th></tr>
+    <tr><td>0</td><td><b>إشراف المحتوى (Moderation)</b></td><td><span class="k">NudeNet</span> (NSFW) + وسم جنس القطعة من CLIP</td><td>كل صورة قطعة تُفحص <b>قبل التخزين</b>: حجب المحتوى الإباحي، ورفض أي قطعة موسومة بجنس مخالف لجنس الملف (Gender-Garment Policy) مع رسالة واضحة — الصورة المرفوضة لا تُخزن إطلاقًا وسجل القرار فقط يُحفظ للتدقيق.</td></tr>
+    <tr><td>1</td><td><b>تنظيف الصورة وإزالة الخلفية</b></td><td><span class="k">rembg (U2-Net)</span></td><td>على CPU — ≈ 1s/صورة. الصورة تُحفظ WebP بحجم ≤ 200KB لتوفير التخزين وسرعة الإنترنت الضعيف بالصعيد.</td></tr>
+    <tr><td>2</td><td><b>تصنيف القطعة والنقشة والرسمية</b></td><td><span class="k">CLIP ViT-B/32</span> zero-shot + مرشّح محلي</td><td>الفئات: shirt/blouse/t-shirt/pants/suit/jacket/galabeya/dress/abaya/shoes/accessory + subcategory + وسم الجنس (رجالي/حريمي/للجنسين). الجلاليب والعبايات والفساتين فئات أصيلة في التصنيف. دقة مستهدفة ≥ 90%، والنتيجة تُعرض على المستخدم للتأكيد السريع.</td></tr>
+    <tr><td>3</td><td><b>استخراج الألوان</b></td><td><span class="k">OpenCV k-means (k=3)</span></td><td>ترجع hex codes رئيسية + تصنيف فاتح/غامق/دافئ/بارد — مدخل أساسي لمحرك التوصية وتحليل الألوان.</td></tr>
+    <tr><td>4</td><td><b>بناء نسخة المستخدم (مرة واحدة)</b></td><td><span class="k">MediaPipe Pose + Face Mesh</span></td><td>الصورة المرجعية إما <b>صورة كاملة بواسطة شخص آخر</b> أو <b>سيلفي أمام مرآة بالحجم الطبيعي</b> — Pose يستخرج 33 keypoint ويحسب المقاسات ونوع الجسم، Face Mesh + عينات الوجه تعطي درجة البشرة والتحليل الموسمي، والنسخة الرقمية (بشرة/شعر/بنية/طول) مشتقة منها للتجربة الفورية في الـ MVP.</td></tr>
+    <tr><td>5</td><td><b>محرك التوصية (القلب)</b></td><td>محرك قواعد + تقييد بالطقس + تشابه (اختياري pgvector)</td><td>بدون ML ثقيل في v1 — سريع، مُحدَّد، وسهل الشرح. يشمل: فلترة الجنس، وقاعدة إقليمية <b>الجلابية تتقدم في مناسبات صعيد مصر</b> (المنيا وأعلاها) مع خيار إيقافها، والتفاصيل تحت الجدول.</td></tr>
+    <tr><td>6</td><td><b>توليد التفسير بالعامية</b></td><td><span class="k">Gemini 1.5 Flash / GPT-4o-mini</span></td><td>الـ LLM <b>لا يختار</b> الطقم — يكتب فقط نص «ليه الطقم ده» (≈150 token) من مخرجات المحرك: أرخص وأسرع وأقل خطر هلوسة. كاش للنصوص المتكررة.</td></tr>
+    <tr><td>7</td><td><b>التجربة الافتراضية</b></td><td><span class="k">IDM-VTON / OOTDiffusion</span> على GPU + النسخة الرقمية المشتقة</td><td>على صورة المستخدم المرجعية الحقيقية (كاملة أو سيلفي مرآة) يولّد IDM-VTON صورته النهائية بالطقم — async job بـ <span class="k">job_id</span>. النسخة الرقمية المشتقة (بشرة/شعر/بنية) هي الوضع الفوري في الـ MVP والبديل الاقتصادي، والتوليدي Beta بعد قياس التكلفة والقبول.</td></tr>
+  </table></div>
+  <p class="sec-p"><b>منطق محرك التوصية بالتفصيل:</b> المدخلات = (قطع الخزانة الموسومة) + (المناسبة → مستوى رسمية مستهدف 1–5) + (نوع المكان → تعديل الرسمية وقيود) + (المنطقة والوقت → درجة حرارة فعلية من OpenWeather) + (تحليل ألوان المستخدم ونوع جسمه). لكل قطعة تُحسب نقاط ملاءمة، ولمجموعة القطع (الطقم) قواعد تنسيق صريحة:</p>
+  <pre class="code"><span class="c"># pseudo-code — Recommendation Engine v1</span>
+fFit      = max(0, 26 - |item.formality - target_F| * 9)   <span class="c"># مطابقة الرسمية</span>
+climate   = season_match(item, temp) + fabric_heat_fit(item.fabric, temp)
+colorFit  = 0; if occasion == "عزاء": colorFit = +8 if is_dark(item) else -12
+colorFit += palette_harmony(item.colors, user.color_season) * 6
+regional  = +30 if (item.role == "galabeya"
+                    and user.region in UPPER_EGYPT        <span class="c"># المنيا، أسيوط، سوهاج…</span>
+                    and occasion in FAMILY_OCCASIONS      <span class="c"># فرح، خطوبة، عيد، عزاء…</span>
+                    and user.galabeya_pref)
+items    = [i for i in wardrobe if i.gender_tag in ("u", user.gender)]  <span class="c"># فلترة الجنس</span>
+pairFit   = -12 if (avg_F >= 4 and shoes == "sneaker")      <span class="c"># سنيكرز مع بدلة</span>
+pairFit  += -8  if (avg_F <= 2 and shoes == "dress_shoe")
+score     = fFit + climate + colorFit + pairFit - variety_penalty(last_worn)
+outfits   = top_k(enumerate_valid_combos(top, bottom|suit, shoes,
+                    outer?, accessory?), k=3, distinct=True)</pre>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>المناسبة × المكان</th><th>قاعة مغلقة</th><th>مكان مفتوح</th><th>الشارع</th><th>مكتب/شركة</th><th>منزل/عزيمة</th></tr>
+    <tr><td>💼 مقابلة عمل</td><td>5</td><td>4</td><td>4</td><td>5</td><td>4</td></tr>
+    <tr><td>💍 فرح / زفاف</td><td>5</td><td>4</td><td>4</td><td>—</td><td>5</td></tr>
+    <tr><td>💐 خطوبة</td><td>4–5</td><td>4</td><td>3</td><td>—</td><td>4</td></tr>
+    <tr><td>🖤 عزاء</td><td>4 (ألوان غامقة)</td><td>4 (ألوان غامقة)</td><td>4 (ألوان غامقة)</td><td>—</td><td>4 (ألوان غامقة)</td></tr>
+    <tr><td>🍽️ عزومة / ☕ خروج</td><td>3</td><td>2–3</td><td>2</td><td>—</td><td>3</td></tr>
+    <tr><td>🎓 جامعة / ✈️ سفر</td><td>—</td><td>2</td><td>2</td><td>—</td><td>—</td></tr>
+  </table></div>
+  <p class="sec-p">قواعد ثقافية محلية مدمجة في المحرك (قابلة للتخصيص من إعدادات المستخدم): العزاء = ألوان غامقة فقط ولا صوت عالي في التفسيرات؛ الفرح في قاعة = بدلة كاملة + كرافتة مقبولة؛ الشارع في حر الصعيد (30°+) = قماش قطن وألوان لا تُظهر الغبار بسرعة؛ المساء يرفع الرسمية درجة.</p>
+
+  <!-- 04 -->
+  <div class="sec" id="d4"><span class="secnum">04</span><h2>تصميم قاعدة البيانات (Schema)</h2></div>
+  <div class="erd">
+    <div class="erdc"><h4>users</h4><ul><li>id PK</li><li>phone UNIQUE</li><li>name</li><li>gender (m|f)</li><li>city</li><li>body_type</li><li>skin_tone</li><li>color_season</li><li>measurements JSONB</li><li>ref_photo_url (الصورة المرجعية)</li><li>digital_twin JSONB (skin/hair/build)</li><li>galabeya_pref BOOLEAN</li><li>created_at</li></ul><div class="rel">1 ── n → wardrobe_items, outfits, recommendations</div></div>
+    <div class="erdc"><h4>wardrobe_items</h4><ul><li>id PK</li><li>user_id FK → users</li><li>category (…|galabeya|abaya|dress)</li><li>gender_tag (m|f|u)</li><li>moderation_status (passed|rejected)</li><li>colors JSONB (hex[])</li><li>pattern</li><li>fabric</li><li>formality SMALLINT 1–5</li><li>seasons TEXT[]</li><li>image_url</li><li>ai_tags JSONB</li><li>times_worn INT</li></ul><div class="rel">فهرس: (user_id, category) · المرفوضة لا تُخزن صورة</div></div>
+    <div class="erdc"><h4>outfits</h4><ul><li>id PK</li><li>user_id FK → users</li><li>source (ai|manual|saved)</li><li>score REAL</li><li>reasons JSONB</li><li>occasion</li><li>created_at</li></ul><div class="rel">n ── n → wardrobe_items عبر outfit_items</div></div>
+    <div class="erdc"><h4>outfit_items</h4><ul><li>outfit_id PK,FK → outfits</li><li>item_id PK,FK → wardrobe_items</li><li>role (top|bottom|suit|outer|shoes|accessory)</li></ul><div class="rel">جدول ربط مع الدور (role)</div></div>
+    <div class="erdc"><h4>recommendations</h4><ul><li>id PK</li><li>user_id FK → users</li><li>occasion / region / venue / time</li><li>event_at TIMESTAMP</li><li>weather JSONB</li><li>top_outfit_id FK → outfits</li><li>created_at</li></ul><div class="rel">1 ── n → feedback</div></div>
+    <div class="erdc"><h4>tryon_jobs</h4><ul><li>id PK</li><li>outfit_id FK → outfits</li><li>user_photo_url (الصورة المرجعية)</li><li>engine (digital_twin|idm_vton)</li><li>status (queued|running|done|failed)</li><li>result_url</li><li>cost_cents INT</li></ul><div class="rel">Async — يتابعها التطبيق بـ job_id</div></div>
+    <div class="erdc"><h4>feedback</h4><ul><li>id PK</li><li>recommendation_id FK</li><li>outfit_id FK</li><li>rating (1–5)</li><li>liked_items TEXT[]</li><li>note TEXT</li></ul><div class="rel">يعلّم variety_penalty بالتكرار</div></div>
+    <div class="erdc"><h4>upcoming_events</h4><ul><li>id PK</li><li>user_id FK</li><li>title</li><li>occasion</li><li>region / venue</li><li>event_at</li><li>outfit_id FK nullable</li></ul><div class="rel">تذكير FCM قبل المناسبة بيوم</div></div>
+  </div>
+  <div class="note">قرارات تصميمية: JSONB للألوان والوسوم لأنها شبه-مبنية وتتغير مع تحديث النماذج؛ <span class="k">times_worn</span> يغذي تنويع الاقتراحات؛ حذف المستخدم يفعّل cascade + مهمة تنظيف صور من التخزين خلال 24 ساعة.</div>
+
+  <!-- 05 -->
+  <div class="sec" id="d5"><span class="secnum">05</span><h2>تصميم الـ API (FastAPI — v1)</h2></div>
+  <p class="sec-p">Base URL افتراضي: <span class="k">https://api.talaatak.app/v1</span> — المصادقة <span class="k">Authorization: Bearer &lt;JWT&gt;</span> على كل المسارات بعد الـ auth.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>Method</th><th>Endpoint</th><th>المدخلات</th><th>الرد</th><th>ملاحظات</th></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/auth/otp/request</span></td><td>{ phone }</td><td>{ ok }</td><td>يكود من 4 أرقام؛ في بيئة Dev يرجع <span class="k">dev_code</span></td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/auth/otp/verify</span></td><td>{ phone, code }</td><td>{ access_token, refresh_token, user }</td><td>تسجيل تلقائي لو أول مرة</td></tr>
+    <tr><td><span class="k">GET/PATCH</span></td><td><span class="k">/me</span></td><td>— / { name, city, measurements… }</td><td>{ user }</td><td>تحليل الألوان ونوع الجسم تُحدَّث هنا</td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/me/analyze</span></td><td>multipart(silfie)</td><td>{ body_type, color_season }</td><td>Async — Celery، يستغرق ≈ 4s</td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/wardrobe/items</span></td><td>multipart(image, category_hint?)</td><td>{ item: auto-tagged }</td><td>pipeline المراحل 1–3 ثم confirmation من التطبيق</td></tr>
+    <tr><td><span class="k">GET</span></td><td><span class="k">/wardrobe</span></td><td>query: category, season, formality</td><td>{ items[] }</td><td>مرتبة بالأحدث + كاش محلي في التطبيق</td></tr>
+    <tr><td><span class="k">DELETE</span></td><td><span class="k">/wardrobe/items/{id}</span></td><td>—</td><td>204</td><td>تحذف الصورة من التخزين أيضًا</td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/recommend</span></td><td>{ occasion, region, venue, time?, event_at? }</td><td>{ outfits[3] مع score وreasons }</td><td>مسار القلب — مثال الرد تحت</td></tr>
+    <tr><td><span class="k">GET</span></td><td><span class="k">/weather</span></td><td>query: region</td><td>{ temp_c, condition }</td><td>OpenWeather + كاش 30 دقيقة لكل منطقة</td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/tryon</span></td><td>{ outfit_id, engine? }</td><td>{ job_id }</td><td>engine: avatar2d فوري | idm_vton على GPU</td></tr>
+    <tr><td><span class="k">GET</span></td><td><span class="k">/tryon/{job_id}</span></td><td>—</td><td>{ status, result_url? }</td><td>أو FCM push عند اكتمال الـ job</td></tr>
+    <tr><td><span class="k">POST</span></td><td><span class="k">/feedback</span></td><td>{ recommendation_id, rating, liked_items[] }</td><td>201</td><td>يغذي تنويع الاقتراحات ومقاييس القبول</td></tr>
+  </table></div>
+  <pre class="code"><span class="c"># GET response example — POST /recommend</span>
+{
+  "recommendation_id": "rc_8f2c",
+  "context": { "occasion": "فرح", "region": "المنيا", "venue": "قاعة مغلقة",
+               "time": "المساء", "weather": { "temp_c": 29, "condition": "clear" } },
+  "outfits": [
+    { "outfit_id": "of_12", "score": 0.94, "formality": 5.0,
+      "items": [
+        { "id": "i13", "role": "suit",     "name": "بدلة كحلي", "image_url": "…" },
+        { "id": "i16", "role": "shoes",    "name": "حذاء بدلة أسود" },
+        { "id": "i20", "role": "accessory","name": "كرافتة عنابي" } ],
+      "reasons": [ "قاعة مغلقة مكيفة — بدلة كاملة مريحة",
+                   "الجو 29° فالكحلي الغامق أنسب من الرمادي الفاتح للفرح بالليل" ],
+      "explain_text": "فرح بالقاعة بالليل محتاج بدلة كاملة، وكحلي أعمق منك يناسب بشرتك الدافئة 🎯" }
+  ],
+  "tryon": { "next": "POST /tryon {outfit_id}" }
+}</pre>
+
+  <!-- 06 -->
+  <div class="sec" id="d6"><span class="secnum">06</span><h2>خريطة الشاشات ↔ كود Flutter</h2></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>#</th><th>الشاشة</th><th>Widget / Route</th><th>الحالة (Riverpod)</th><th>ملاحظات</th></tr>
+    <tr><td>1</td><td>Splash</td><td><span class="k">SplashView → /splash</span></td><td>—</td><td>توجيه تلقائي حسب حالة الدخول</td></tr>
+    <tr><td>2</td><td>Onboarding ×3</td><td><span class="k">OnboardingView → /onboard</span></td><td>PageController</td><td>مرة واحدة فقط (SharedPreferences)</td></tr>
+    <tr><td>3</td><td>الدخول OTP</td><td><span class="k">AuthView → /auth</span></td><td>AuthNotifier</td><td><span class="k">otp_pin_field</span> + عداد إعادة الإرسال</td></tr>
+    <tr><td>4</td><td>الرئيسية</td><td><span class="k">HomeView → /home</span></td><td>HomeNotifier</td><td>طقس المنطقة + مناسبات قادمة + اقتراح اليوم</td></tr>
+    <tr><td>5</td><td>الخزانة</td><td><span class="k">WardrobeView → /wardrobe</span></td><td>WardrobeNotifier</td><td>GridView + فلاتر + كاش Hive للعرض offline</td></tr>
+    <tr><td>6</td><td>إضافة قطعة</td><td><span class="k">AddItemFlow → /add-item</span></td><td>AddItemNotifier</td><td><span class="k">image_picker/camera</span> + شاشة تأكيد الوسوم</td></tr>
+    <tr><td>7</td><td>معالج المناسبة</td><td><span class="k">StyleWizardView → /style</span></td><td>WizardNotifier</td><td>3 خطوات: مناسبة → منطقة/مكان/وقت → ملخص</td></tr>
+    <tr><td>8</td><td>النتائج</td><td><span class="k">ResultsView → /results</span></td><td>RecommendationNotifier</td><td>3 أطقم بنِسَب + «خلط تاني» (reroll)</td></tr>
+    <tr><td>9</td><td>تفاصيل الطقم</td><td><span class="k">OutfitDetailView → /outfit/:id</span></td><td>—</td><td>القطع + التفسير + نصائح التجهيز</td></tr>
+    <tr><td>10</td><td>التجربة الافتراضية</td><td><span class="k">TryOnView → /tryon/:jobId</span></td><td>TryOnNotifier</td><td>Avatar 2D فوري / توليدي بالانتظار + نسبة تقدم</td></tr>
+    <tr><td>11</td><td>الملف الشخصي</td><td><span class="k">ProfileView → /profile</span></td><td>ProfileNotifier</td><td>الجنس + الصورة المرجعية (كاملة/سيلفي مرآة) + تحليل الألوان + القياسات + تفضيل الجلابية</td></tr>
+  </table></div>
+
+  <!-- 07 -->
+  <div class="sec" id="d7"><span class="secnum">07</span><h2>خطة التنفيذ (17 أسبوعًا)</h2></div>
+  <div class="phase"><b>المرحلة 0 — Discovery وUI/UX (3 أسابيع)</b><div class="muted">اختبار مستخدمين ميداني في المنيا والقاهرة (10 مقابلات) · Design System بلوحات Figma كاملة لكل الـ 11 شاشة · تجميد نطاق الـ MVP.</div></div>
+  <div class="phase"><b>المرحلة 1 — هيكل التطبيق والخزانة (4 أسابيع)</b><div class="muted">Flutter skeleton + Auth OTP + CRUD الخزانة بالتصوير اليدوي (بدون AI) + PostgreSQL والـ API الأساسي · نتيجة: تطبيق يضيف ويعرض القطع.</div></div>
+  <div class="phase"><b>المرحلة 2 — خط أنابيب وسم الصور (4 أسابيع)</b><div class="muted">rembg + CLIP + k-means كـ Celery workers · شاشة تأكيد الوسوم · قياس دقة على 500 صورة قطع حقيقية (مصرية السوق) · نتيجة: إضافة قطعة بالتصوير فقط خلال ≤ 5 ثوانٍ.</div></div>
+  <div class="phase"><b>المرحلة 3 — محرك التوصية + Avatar 2D (3 أسابيع)</b><div class="muted">محرك القواعد + ربط OpenWeather + تفسيرات LLM بالعامية + التجربة الافتراضية بالأفاتار · <b>🎉 MVP قابل للإطلاق هنا (أسبوع 14)</b>.</div></div>
+  <div class="phase"><b>المرحلة 4 — Try-On التوليدي والتلميع (3 أسابيع)</b><div class="muted">ربط IDM-VTON على Serverless GPU + اختبار ميداني مغلق (50 مستخدم في المنيا وأسيوط) + ضبط التفسيرات + تجهيز المتاجر.</div></div>
+
+  <!-- 08 -->
+  <div class="sec" id="d8"><span class="secnum">08</span><h2>الفريق والتكاليف</h2></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>الدور</th><th>العدد</th><th>المسؤولية</th></tr>
+    <tr><td>Product / PM</td><td>0.5</td><td>النطاق والأولويات واختبار المستخدمين الميداني</td></tr>
+    <tr><td>UI/UX Designer</td><td>1</td><td>Figma كامل + Design System RTL</td></tr>
+    <tr><td>Flutter Developer</td><td>1–2</td><td>الـ 11 شاشة + إدارة الحالة + الكاميرا والكاش</td></tr>
+    <tr><td>Python / ML Engineer</td><td>1</td><td>الـ pipeline + محرك التوصية + ربط الـ GPU</td></tr>
+    <tr><td>Backend / DevOps</td><td>1 (يمكن دمجه مع الـ ML)</td><td>FastAPI + PostgreSQL + النشر والمراقبة</td></tr>
+    <tr><td>QA</td><td>0.5</td><td>اختبار أجهزة متنوعة (أغلبية Android اقتصادية)</td></tr>
+  </table></div>
+  <p class="sec-p"><b>أ) تكلفة التطوير لمرة واحدة</b> (سوق عن بُعد/مصري، تقديرات استرشادية بالدولار — تُسعَّر نهائيًا بالجنيه وقت التعاقد):</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>البند</th><th>التقدير (USD)</th><th>يشمل</th></tr>
+    <tr><td>UI/UX كامل</td><td class="ltr">700 – 1,400</td><td>Figma لـ 11 شاشة + Design System</td></tr>
+    <tr><td>تطوير Flutter</td><td class="ltr">2,500 – 4,500</td><td>الشاشات + الربط + الكاميرا + الحالة</td></tr>
+    <tr><td>Python AI Backend</td><td class="ltr">2,000 – 3,500</td><td>الـ pipeline + محرك التوصية + LLM integration</td></tr>
+    <tr><td>Backend + DevOps</td><td class="ltr">800 – 1,500</td><td>FastAPI + DB + Docker + CI/CD</td></tr>
+    <tr><td>QA + إطلاق المتاجر</td><td class="ltr">500 – 1,000</td><td>اختبارات أجهزة + حسابات Play/App Store</td></tr>
+    <tr><td><b>الإجمالي التقريبي</b></td><td><b class="ltr">6,500 – 11,900</b></td><td>—</td></tr>
+  </table></div>
+  <p class="sec-p"><b>ب) التشغيل الشهري</b> (بعد الإطلاق، تقديري):</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>البند</th><th>خيار البدء الاقتصادي</th><th>مع التوسع</th></tr>
+    <tr><td>VPS للـ API + DB (4–8GB)</td><td class="ltr">15 – 40$</td><td class="ltr">60 – 120$</td></tr>
+    <tr><td>التجربة الافتراضية</td><td>Avatar 2D مجاني (داخل الخادم)</td><td>GPU Serverless <span class="ltr">0.05–0.15$/صورة</span> أو GPU مخصص <span class="ltr">250–400$/شهر</span></td></tr>
+    <tr><td>تخزين الصور + CDN (R2)</td><td class="ltr">5 – 20$</td><td class="ltr">30 – 80$</td></tr>
+    <tr><td>LLM للتفسيرات (Flash/mini)</td><td class="ltr">10 – 50$</td><td class="ltr">80 – 200$</td></tr>
+    <tr><td>OpenWeather API</td><td>0$ (الخطة المجانية تكفي البداية)</td><td class="ltr">~40$</td></tr>
+    <tr><td>مراقبة/FCM/متنوع</td><td class="ltr">~10$</td><td class="ltr">~30$</td></tr>
+    <tr><td><b>الإجمالي الشهري</b></td><td><b class="ltr">≈ 40 – 120$</b></td><td><b class="ltr">≈ 440 – 870$</b></td></tr>
+  </table></div>
+  <div class="kpi-grid">
+    <div class="kpi"><b>≥ 35%</b><span>نسبة قبول الاقتراح الأول (Feedback rating ≥ 4)</span></div>
+    <div class="kpi"><b>≥ 20%</b><span>من الاقتراحات تُجرَّب افتراضيًا (Try-on rate)</span></div>
+    <div class="kpi"><b>≥ 8 قطع</b><span>متوسط إضافات الخزانة في أول أسبوع</span></div>
+    <div class="kpi"><b>≥ 25%</b><span>احتفاظ D7 (Day-7 Retention)</span></div>
+  </div>
+
+  <!-- 09 -->
+  <div class="sec" id="d9"><span class="secnum">09</span><h2>المخاطر والخصوصية</h2></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>الخطر</th><th>الأثر</th><th>التعامل</th></tr>
+    <tr><td>تكلفة GPU للتجربة التوليدية</td><td>عالي</td><td>الـ MVP يعمل بـ Avatar 2D فوري؛ التوليدي بالطلب Serverless (تدفع لكل صورة) مع حصة مجانية محدودة لكل مستخدم.</td></tr>
+    <tr><td>إنترنت ضعيف في قرى الصعيد</td><td>متوسط</td><td>ضغط WebP ≤ 200KB + كاش Hive للخزانة والأطقم المحفوظة (تصفح offline، الرفع عند توافر الشبكة).</td></tr>
+    <tr><td>دقة تصنيف القطع &lt; 90%</td><td>متوسط</td><td>شاشة تأكيد سريعة للوسوم عند الإضافة (Human-in-the-loop) + مراجعة الحالات قليلة الثقة فقط.</td></tr>
+    <tr><td>محتوى غير ملائم أو مخالف لسياسة الملاءمة</td><td>عالي</td><td>طبقة إشراف قبل التخزين: فحص NSFW (مثل NudeNet) + ربط وسم جنس القطعة بجنس الملف — الرفض وقت الرفع مع سبب واضح، وسجل التدقيق يخزن القرار بدون الصورة، ويمكن للمستخدم تصحيح جنس ملفه.</td></tr>
+    <tr><td>حساسية صور الوجه والجسم</td><td>عالي</td><td>تشفير at rest + موافقة صريحة قبل التحليل + حذف الحساب يمسح الصور خلال 24 ساعة + عدم مشاركة أي صورة مع طرف ثالث للتدريب.</td></tr>
+    <tr><td>حساسية ثقافية (عزاء/أعراس)</td><td>متوسط</td><td>قواعد محلية في المحرك + خيار «تفضيلات التواضع» في الإعدادات + مراجعة ميدانية في المنيا قبل الإطلاق.</td></tr>
+  </table></div>
+
+  <div class="foot-note">⚠️ جميع الأرقام المالية والتقديرات الزمنية في هذه الوثيقة استرشادية (أسعار السوق 2025/2026 وتتغير)، وتُعاد تسعيرها بالجنيه المصري وفق سعر الصرف والفريق وقت التعاقد. أسماء النماذج (CLIP، IDM-VTON، Gemini…) مذكورة كخيارات جاهزة في السوق وليست التزامًا بموّل معين.</div>
+</main>
+<script>
+/* ============ Talaatak AI — prototype logic v2 ============ */
+'use strict';
+
+/* ---------- Demo data (g: m رجالي | f حريمي | u للجنسين) ---------- */
+const ITEMS = [
+  {id:'i1', cat:'قمصان', em:'👔', name:'قميص أبيس كلاسيك', colors:['#F4F1EA'], f:5, season:['all'], fabric:'قطن', g:'m'},
+  {id:'i2', cat:'قمصان', em:'👔', name:'قميص سماوي فاتح', colors:['#BFD8F2'], f:4, season:['summer','spring'], fabric:'قطن', g:'m'},
+  {id:'i3', cat:'قمصان', em:'👕', name:'قميص كاروهات أزرق', colors:['#7FA6D9'], f:3, season:['winter'], fabric:'فلانيل', g:'m'},
+  {id:'i4', cat:'قمصان', em:'👔', name:'قميص عنابي', colors:['#8E3B4B'], f:4, season:['all'], fabric:'قطن', g:'m'},
+  {id:'i31', cat:'قمصان', em:'👚', name:'بلوزة ساتان بيج', colors:['#D9C9A8'], f:3, season:['summer','all'], fabric:'ساتان', g:'f'},
+  {id:'i32', cat:'قمصان', em:'👚', name:'بلوزة سوداء أنيقة', colors:['#22242B'], f:4, season:['all'], fabric:'ساتان', g:'f'},
+  {id:'i5', cat:'تيشيرتات', em:'👕', name:'تيشيرت أبيض سادة', colors:['#F8F8F6'], f:1, season:['summer'], fabric:'قطن', g:'u'},
+  {id:'i6', cat:'تيشيرتات', em:'👕', name:'تيشيرت أسود سادة', colors:['#22242B'], f:2, season:['all'], fabric:'قطن', g:'u'},
+  {id:'i7', cat:'تيشيرتات', em:'👕', name:'بولو كحلي', colors:['#1F3B63'], f:3, season:['all'], fabric:'قطن', g:'u'},
+  {id:'i8', cat:'بناطيل', em:'👖', name:'بنطلون قماش كحلي', colors:['#1F3B63'], f:4, season:['all'], fabric:'قماش', g:'u'},
+  {id:'i9', cat:'بناطيل', em:'👖', name:'بنطلون قماش بيج', colors:['#D9C9A8'], f:4, season:['summer'], fabric:'قماش', g:'u'},
+  {id:'i10', cat:'بناطيل', em:'👖', name:'جينز أزرق', colors:['#4E6E9E'], f:2, season:['all'], fabric:'دنيم', g:'u'},
+  {id:'i11', cat:'بناطيل', em:'👖', name:'جينز أسود', colors:['#2B2D33'], f:3, season:['all'], fabric:'دنيم', g:'u'},
+  {id:'i12', cat:'جواكيت وبدل', em:'🧥', name:'بدلة رمادية كاملة', colors:['#5A6270'], f:5, season:['all'], fabric:'صوف', role:'suit', g:'m'},
+  {id:'i13', cat:'جواكيت وبدل', em:'🧥', name:'بدلة كحلي كاملة', colors:['#1F3B63'], f:5, season:['all'], fabric:'صوف', role:'suit', g:'m'},
+  {id:'i33', cat:'جواكيت وبدل', em:'🧥', name:'طقم بليزر نسائي كامل', colors:['#1F3B63'], f:5, season:['all'], fabric:'قماش', role:'suit', g:'f'},
+  {id:'i14', cat:'جواكيت وبدل', em:'🧥', name:'هودي رمادي', colors:['#8A8F98'], f:1, season:['winter'], fabric:'قطن', role:'outer', g:'u'},
+  {id:'i15', cat:'جواكيت وبدل', em:'🧥', name:'جاكيت جينز', colors:['#5C7BA0'], f:2, season:['winter','spring'], fabric:'دنيم', role:'outer', g:'u'},
+  {id:'i22', cat:'جلاليب وعبايات', em:'🥋', name:'جلابية بيضاء كتان', colors:['#F4F1EA'], f:4, season:['summer','all'], fabric:'كتان', role:'galabeya', g:'m'},
+  {id:'i23', cat:'جلاليب وعبايات', em:'🥋', name:'جلابية كحلي سوداني', colors:['#1F3B63'], f:5, season:['all'], fabric:'قماش', role:'galabeya', g:'m'},
+  {id:'i24', cat:'جلاليب وعبايات', em:'🥋', name:'جلابية صيفية منقرة', colors:['#D9C9A8'], f:3, season:['summer'], fabric:'كتان', role:'galabeya', g:'m'},
+  {id:'i29', cat:'جلاليب وعبايات', em:'🧥', name:'عباية سوداء كلاسيك', colors:['#1C1D22'], f:4, season:['all'], fabric:'قماش', role:'galabeya', g:'f'},
+  {id:'i30', cat:'جلاليب وعبايات', em:'👗', name:'جلابية منكرة ترق', colors:['#7C2D3E'], f:4, season:['all'], fabric:'قماش', role:'galabeya', g:'f'},
+  {id:'i26', cat:'فساتين سواريه', em:'👗', name:'فستان سواريه كحلي', colors:['#1F3B63'], f:5, season:['all'], fabric:'ساتان', role:'dress', g:'f'},
+  {id:'i27', cat:'فساتين سواريه', em:'👗', name:'فستان سواريه عنابي', colors:['#7C2D3E'], f:5, season:['all'], fabric:'ساتان', role:'dress', g:'f'},
+  {id:'i28', cat:'فساتين سواريه', em:'👗', name:'فستان كتان صيفي بيج', colors:['#D9C9A8'], f:3, season:['summer'], fabric:'كتان', role:'dress', g:'f'},
+  {id:'i16', cat:'أحذية', em:'👞', name:'حذاء بدلة أسود', colors:['#1C1D22'], f:5, season:['all'], fabric:'جلد', g:'u'},
+  {id:'i17', cat:'أحذية', em:'👟', name:'سنيكرز أبيض', colors:['#F2F2F0'], f:2, season:['all'], fabric:'قماش', g:'u'},
+  {id:'i18', cat:'أحذية', em:'👟', name:'حذاء كاجوال بني (كوجي)', colors:['#7A4E2D'], f:3, season:['all'], fabric:'جلد', g:'u'},
+  {id:'i19', cat:'أحذية', em:'🩴', name:'صندل صيفي', colors:['#A8763E'], f:1, season:['summer'], fabric:'جلد', g:'u'},
+  {id:'i20', cat:'إكسسوارات', em:'🎀', name:'كرافتة عنابي', colors:['#7C2D3E'], f:5, season:['all'], fabric:'حرير', role:'accessory', g:'m'},
+  {id:'i21', cat:'إكسسوارات', em:'⌚', name:'ساعة جلد بني', colors:['#6B4A2F'], f:3, season:['all'], fabric:'جلد', role:'accessory', g:'u'},
+  {id:'i25', cat:'إكسسوارات', em:'🧢', name:'طاقية بيضاء', colors:['#F4F1EA'], f:4, season:['all'], fabric:'قطن', role:'accessory', g:'m'}
+];
+
+const WEATHER = {
+  'القاهرة':{t:24,c:'☀️'}, 'الجيزة':{t:24,c:'☀️'},
+  'المنيا':{t:29,c:'🌤️'}, 'أسيوط':{t:30,c:'☀️'}, 'سوهاج':{t:29,c:'🌤️'},
+  'قنا':{t:30,c:'☀️'}, 'الأقصر':{t:31,c:'☀️'}, 'أسوان':{t:33,c:'☀️'}
+};
+const UPPER = ['المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان'];
+const GAL_OCCS = ['فرح','خطوبة','زفاف','عيد/مناسبة','عزاء','عزومة/عزيمة'];
+
+const OCC = {
+  'مقابلة عمل':{f:5, ic:'💼'}, 'فرح':{f:5, ic:'💍'}, 'خطوبة':{f:4, ic:'💐'},
+  'زفاف':{f:5, ic:'🤵'}, 'عزاء':{f:4, ic:'🖤', dark:true}, 'خروج مع الأصحاب':{f:2, ic:'☕'},
+  'عزومة/عزيمة':{f:3, ic:'🍽️'}, 'جامعة/دراسة':{f:2, ic:'🎓'}, 'سفر':{f:2, ic:'✈️'},
+  'عيد/مناسبة':{f:4, ic:'🌙'}
+};
+
+const VENUES = ['قاعة مغلقة','مكان مفتوح','الشارع','مكتب/شركة','منزل/عزيمة'];
+const VENF = {'قاعة مغلقة':0,'مكان مفتوح':-1,'الشارع':-1,'مكتب/شركة':0,'منزل/عزيمة':-1};
+const TIMES = ['صباح','بعد الظهر','المساء','بالليل'];
+
+const ADD_PRESETS = {
+  'قمصان':{em:'👔', opts:[
+    {name:'قميص كتان بيج', g:'m', f:4, season:['summer'], pal:['#D9C9A8','#C8D5B9','#E8E3D6']},
+    {name:'بلوزة ساتان بيج', g:'f', f:3, season:['summer','all'], pal:['#D9C9A8','#E8D3C0','#C0A882']}]},
+  'تيشيرتات':{em:'👕', opts:[
+    {name:'تيشيرت أصفر سادة', g:'u', f:1, season:['summer'], pal:['#F2D95C','#F8F8F6','#3E6B4F']},
+    {name:'بولو أبيض', g:'u', f:3, season:['all'], pal:['#F8F8F6','#1F3B63','#5C7BA0']}]},
+  'بناطيل':{em:'👖', opts:[
+    {name:'بنطلون قماش رمادي', g:'u', f:3, season:['all'], pal:['#6E7A8A','#93B0C4','#2B2D33']},
+    {name:'جينز فاتح', g:'u', f:2, season:['all'], pal:['#93B0C4','#4E6E9E','#D9CFC3']}]},
+  'جواكيت وبدل':{em:'🧥', opts:[
+    {name:'بليزر كحلي رجالي', g:'m', f:5, season:['all'], pal:['#1F3B63','#31405C','#2B2D33']},
+    {name:'طقم بليزر نسائي', g:'f', f:5, season:['all'], pal:['#1F3B63','#31405C','#7C2D3E']}]},
+  'جلاليب وعبايات':{em:'🥋', opts:[
+    {name:'جلابية بيضاء كتان', g:'m', f:4, season:['summer','all'], pal:['#F4F1EA','#D9C9A8','#C0A882']},
+    {name:'جلابية منكرة ترق', g:'f', f:4, season:['all'], pal:['#7C2D3E','#8E3B4B','#31405C']},
+    {name:'عباية سوداء كلاسيك', g:'f', f:4, season:['all'], pal:['#1C1D22','#2B2D33','#31405C']}]},
+  'فساتين سواريه':{em:'👗', opts:[
+    {name:'فستان سواريه كحلي', g:'f', f:5, season:['all'], pal:['#1F3B63','#31405C','#7C2D3E']}]},
+  'أحذية':{em:'👟', opts:[
+    {name:'لوفر بني', g:'u', f:4, season:['all'], pal:['#7A4E2D','#1C1D22','#A8763E']},
+    {name:'سنيكرز رمادي', g:'u', f:2, season:['all'], pal:['#8A8F98','#F2F2F0','#6E7A8A']}]},
+  'إكسسوارات':{em:'⌚', opts:[
+    {name:'حزام جلد أسود', g:'u', f:3, season:['all'], pal:['#1C1D22','#6B4A2F','#C0C0C0']},
+    {name:'بكيت أسود', g:'u', f:5, season:['all'], pal:['#1C1D22','#C0C0C0','#31405C']}]}
+};
+
+const RICH = ['#7C2D3E','#1F3B63','#5A6270','#8E3B4B','#31405C'];
+const GAL_BONUS = 30;
+
+/* ---------- State ---------- */
+const profile = {gender:'m', skin:'#C98A5B', hair:'#2B211C', hairStyle:'short',
+  build:'متوسط', height:175, photo:null, extracted:false, galabeyaOn:true};
+
+let current = 'scr-splash';
+let hist = [];
+const sel = {occasion:null, region:null, venue:null, time:'المساء'};
+let wardFilterVal = 'الكل';
+let lastScored = [], lastGalRule = false, rerollIdx = 0, currentIdx = 0, currentOutfit = null;
+let savedOutfits = [], obIdx = 0, scanTimers = [], tryonTimers = [], capTimers = [];
+let tryonMode = 'avatar';
+let pendingCat = null, pendingItem = null;
+let capModeVal = null, capSkinVal = '#C98A5B', capHairVal = '#2B211C';
+
+/* ---------- Helpers ---------- */
+const el = id => document.getElementById(id);
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const genderOK = it => it.g === 'u' || it.g === profile.gender;
+const genderLbl = () => profile.gender === 'm' ? 'رجالي' : 'حريمي';
+
+function lum(hex){
+  const n = parseInt(hex.slice(1),16);
+  const f = c => { c/=255; return c<=0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055,2.4); };
+  return 0.2126*f((n>>16)&255) + 0.7152*f((n>>8)&255) + 0.0722*f(n&255);
+}
+const isDark = h => lum(h) < 0.30;
+const isRich = h => RICH.includes(h);
+
+let toastTimer;
+function toast(msg){
+  const t = el('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* ---------- Router ---------- */
+const TABMAP = {home:'scr-home', wardrobe:'scr-wardrobe', style:'scr-style', profile:'scr-profile'};
+function setActiveTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.nav===name));
+}
+function go(id, push=true){
+  if(push && current && current!==id) hist.push(current);
+  el(current)?.classList.remove('on');
+  current = id;
+  const s = el(id);
+  s.classList.add('on'); s.scrollTop = 0;
+  if(id==='scr-home') setActiveTab('home');
+  else if(id==='scr-wardrobe') setActiveTab('wardrobe');
+  else if(id==='scr-style') setActiveTab('style');
+  else if(id==='scr-profile') setActiveTab('profile');
+  else if(id==='scr-additem') setActiveTab('wardrobe');
+  else if(['scr-results','scr-detail','scr-tryon'].includes(id)) setActiveTab('style');
+}
+function back(){
+  const prev = hist.pop() || 'scr-home';
+  go(prev, false);
+}
+function showTab(name){ go(TABMAP[name], false); hist = []; }
+function setMode(m){
+  el('stageWrap').hidden = m==='docs';
+  el('docView').hidden = m!=='docs';
+  el('btnProto').classList.toggle('active', m==='proto');
+  el('btnDocs').classList.toggle('active', m==='docs');
+  window.scrollTo(0,0);
+}
+
+/* ---------- Onboarding / Auth ---------- */
+function onbNext(){
+  obIdx++;
+  if(obIdx > 2){ go('scr-auth', false); return; }
+  document.querySelectorAll('.oslide').forEach(s=>s.classList.toggle('on', +s.dataset.slide===obIdx));
+  el('odots').querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on', i===obIdx));
+  el('obtn').textContent = obIdx===2 ? 'يلا نبدأ ✨' : 'التالي';
+}
+function sendOTP(){
+  const p = el('phoneInput').value.trim();
+  if(p.replace(/\D/g,'').length < 8){ toast('اكتب رقم موبايل صحيح 📱'); return; }
+  el('otpArea').style.display = 'block';
+  toast('الكود التجريبي اتبعت: 1234');
+  setTimeout(()=>{
+    document.querySelectorAll('.otpin').forEach((b,i)=>b.value='1234'[i]);
+  }, 500);
+}
+function verifyOTP(){
+  const code = [...document.querySelectorAll('.otpin')].map(b=>b.value).join('');
+  if(code === '1234'){ toast('أهلاً بيك يا أحمد ✅'); go('scr-home', false); hist = []; }
+  else toast('الكود غلط — جرّب 1234 (تجريبي)');
+}
+function bindGenderChips(){
+  document.querySelectorAll('[data-gender]').forEach(ch=>ch.addEventListener('click', ()=>{
+    profile.gender = ch.dataset.gender;
+    profile.hairStyle = profile.gender==='f' ? 'long' : 'short';
+    document.querySelectorAll('[data-gender]').forEach(c=>c.classList.toggle('sel', c.dataset.gender===profile.gender));
+    renderWard();
+    toast('الخزانة والتوصيات على ' + genderLbl() + ' ' + (profile.gender==='m'?'👦':'👩'));
+  }));
+}
+function bindGalChips(){
+  document.querySelectorAll('[data-gal]').forEach(ch=>ch.addEventListener('click', ()=>{
+    profile.galabeyaOn = ch.dataset.gal === 'on';
+    document.querySelectorAll('[data-gal]').forEach(c=>c.classList.toggle('sel', c===ch));
+    toast(profile.galabeyaOn ? 'الجلابية تتقدم في مناسبات الصعيد 🥋' : 'الطقم الغربي هو المتفوق 👔');
+  }));
+}
+
+/* ---------- Wizard ---------- */
+function chipHTML(group, val, ic){
+  return `<button class="chip" data-group="${group}" data-val="${val}">${ic?`<span class="ci">${ic}</span>`:''}${val}</button>`;
+}
+function buildChips(){
+  el('occChips').innerHTML = Object.keys(OCC).map(k=>chipHTML('occasion', k, OCC[k].ic)).join('');
+  el('regionChips').innerHTML =
+    `<div class="grplbl" style="margin-top:0">🏙️ القاهرة الكبرى</div><div class="chiprow">` +
+    ['القاهرة','الجيزة'].map(r=>chipHTML('region', r)).join('') +
+    `</div><div class="grplbl">🌾 الصعيد <span class="muted" style="font-weight:600">(الجلابية تتقدم هنا)</span></div><div class="chiprow">` +
+    ['المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان'].map(r=>chipHTML('region', r)).join('') + `</div>`;
+  el('venueChips').innerHTML = VENUES.map(v=>{
+    const ic = {'قاعة مغلقة':'🏛️','مكان مفتوح':'🌳','الشارع':'🛣️','مكتب/شركة':'🏢','منزل/عزيمة':'🏠'}[v];
+    return chipHTML('venue', v, ic);
+  }).join('');
+  el('timeChips').innerHTML = TIMES.map(t=>chipHTML('time', t, {'صباح':'🌅','بعد الظهر':'☀️','المساء':'🌇','بالليل':'🌙'}[t])).join('');
+  document.querySelectorAll('.chip[data-group]').forEach(ch=>{
+    ch.addEventListener('click', ()=>{
+      const g = ch.dataset.group;
+      sel[g] = ch.dataset.val;
+      document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c=>c.classList.toggle('sel', c===ch));
+      el('n1').disabled = !sel.occasion;
+      el('n2').disabled = !(sel.region && sel.venue);
+    });
+  });
+}
+function syncChips(){
+  Object.keys(sel).forEach(g=>{
+    if(!sel[g]) return;
+    document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c=>{
+      c.classList.toggle('sel', c.dataset.val===sel[g]);
+    });
+  });
+  el('n1').disabled = !sel.occasion;
+  el('n2').disabled = !(sel.region && sel.venue);
+}
+function wNext(step){
+  ['ws1','ws2','ws3'].forEach((id,i)=>el(id).style.display = (i+1)===step ? 'block':'none');
+  ['wd1','wd2','wd3'].forEach((id,i)=>el(id).classList.toggle('on', i < step));
+  if(step===3){
+    const w = WEATHER[sel.region];
+    const gal = profile.galabeyaOn && UPPER.includes(sel.region) && GAL_OCCS.includes(sel.occasion);
+    el('summaryCard').innerHTML =
+      `<div class="h2s">الملخص قبل الاقتراح</div>
+       <div class="ctx-strip">
+        <span class="ctx-item"><span class="ci">${OCC[sel.occasion].ic}</span><div>${sel.occasion}<small>رسمية ${clamp(OCC[sel.occasion].f + (VENF[sel.venue]||0),1,5)}/5 · ${genderLbl()}</small></div></span>
+        <span class="ctx-item"><span class="ci">📍</span><div>${sel.region}<small>${w.t}° ${w.c} (تجريبي)</small></div></span>
+        <span class="ctx-item"><span class="ci">${gal?'🥋':'👔'}</span><div>${gal?'الجلابية تتقدم':'الطقم الغربي'}<small>قاعدة المنطقة</small></div></span>
+        <span class="ctx-item"><span class="ci">🏛️</span><div>${sel.venue}<small>نوع المكان</small></div></span>
+        <span class="ctx-item"><span class="ci">🕐</span><div>${sel.time}<small>وقت المناسبة</small></div></span>
+       </div>`;
+  }
+}
+function quickOcc(name){
+  sel.occasion = name; sel.region = null; sel.venue = null; sel.time = 'المساء';
+  rerollIdx = 0; syncChips(); wNext(2);
+  go('scr-style');
+}
+
+/* ---------- Recommendation engine ---------- */
+function pieceScore(it, F, w, occ, venue){
+  let s = Math.max(0, 26 - Math.abs(it.f - F)*9);
+  if(it.season.includes('all')) s += 6;
+  else if(it.season.includes('winter')) s += 8;
+  else s += (w.t >= 26 ? 8 : -2);
+  const cool = (venue==='قاعة مغلقة' || venue==='مكتب/شركة');
+  if(w.t >= 27){
+    if(cool){ if(it.fabric==='صوف' || it.fabric==='فلانيل') s += 2; }
+    else {
+      if(it.fabric==='قطن' || it.fabric==='كتان') s += 6;
+      if(it.fabric==='صوف' || it.fabric==='فلانيل') s -= 10;
+      if(it.fabric==='دنيم') s -= 3;
+    }
+  }
+  if(occ.dark) s += isDark(it.colors[0]) ? 8 : -12;
+  if(['فرح','زفاف','خطوبة'].includes(sel.occasion) && F>=4 && isRich(it.colors[0])) s += 4;
+  return s;
+}
+const FULL_ROLES = ['suit','galabeya','dress'];
+function scoreOutfit(combo, F, w, occ, venue, galRule){
+  const ps = combo.pieces;
+  let total = 0, fSum = 0, cnt = 0;
+  ps.forEach(it=>{
+    const k = FULL_ROLES.includes(it.role) ? 2 : 1;   /* القطعة الكاملة = علوي + سفلي */
+    total += pieceScore(it, F, w, occ, venue)*k;
+    fSum += it.f*k; cnt += k;
+  });
+  const avgF = fSum / cnt;
+  const hasSneaker = ps.some(p=>p.id==='i17');
+  const hasDressShoe = ps.some(p=>p.id==='i16');
+  const hasGal = ps.some(p=>p.role==='galabeya');
+  if(avgF>=4 && hasSneaker) total -= 12;
+  if(avgF<=2 && hasDressShoe) total -= 10;
+  if(F>=4 && !hasDressShoe && !hasSneaker && !hasGal) total -= 8;
+  if(galRule && hasGal) total += GAL_BONUS;
+  return {...combo, total, avgF};
+}
+function buildCombos(w, venue){
+  const suits = ITEMS.filter(i=>i.role==='suit' && genderOK(i));
+  const gals = ITEMS.filter(i=>i.role==='galabeya' && genderOK(i));
+  const dresses = ITEMS.filter(i=>i.role==='dress' && genderOK(i));
+  const fulls = [...suits, ...gals, ...dresses];
+  const tops = ITEMS.filter(i=>['قمصان','تيشيرتات'].includes(i.cat) && genderOK(i));
+  const bottoms = ITEMS.filter(i=>i.cat==='بناطيل' && genderOK(i));
+  const shoes = ITEMS.filter(i=>i.cat==='أحذية' && genderOK(i));
+  const outers = ITEMS.filter(i=>i.role==='outer' && genderOK(i));
+  const accs = ITEMS.filter(i=>i.role==='accessory' && genderOK(i));
+  const combos = [];
+  fulls.forEach(full=>shoes.forEach(sh=>combos.push({pieces:[full, sh]})));
+  tops.forEach(t=>bottoms.forEach(b=>shoes.forEach(s=>combos.push({pieces:[t,b,s]}))));
+  combos.forEach(c=>{
+    const avg = c.pieces.reduce((a,p)=>a+p.f,0)/c.pieces.length;
+    const hasGal = c.pieces.some(p=>p.role==='galabeya');
+    const hasSuit = c.pieces.some(p=>p.role==='suit');
+    if(w.t < 25 && venue!=='قاعة مغلقة' && avg<=3) c.pieces.push(rnd(outers));
+    const bow = accs.find(a=>a.id==='i20');
+    const taq = accs.find(a=>a.id==='i25');
+    const watch = accs.find(a=>a.id==='i21');
+    if(hasGal && profile.gender==='m' && avg>=4){ if(taq) c.pieces.push(taq); }
+    else if(hasSuit && avg>=4){ if(bow) c.pieces.push(bow); }
+    else if(avg>=3 && avg<4){ if(watch) c.pieces.push(watch); }
+  });
+  const seen = new Set();
+  return combos.filter(c=>{
+    const key = c.pieces.map(p=>p.id).sort().join('|');
+    if(seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+function recommend(){
+  if(!sel.occasion || !sel.region || !sel.venue){ toast('اختار المناسبة والمنطقة والمكان الأول 🎯'); return; }
+  const w = WEATHER[sel.region];
+  const occ = OCC[sel.occasion];
+  const F = clamp(occ.f + (VENF[sel.venue]||0), 1, 5);
+  lastGalRule = profile.galabeyaOn && UPPER.includes(sel.region) && GAL_OCCS.includes(sel.occasion);
+  const scored = buildCombos(w, sel.venue).map(c=>scoreOutfit(c, F, w, occ, sel.venue, lastGalRule))
+    .sort((a,b)=>b.total-a.total);
+  lastScored = scored.map(c=>({...c, pct: clamp(Math.round(70 + c.total*0.185), 70, 97)}));
+  rerollIdx = 0;
+  renderResults();
+  go('scr-results');
+}
+function reroll(){
+  rerollIdx++;
+  const n = Math.min(3, lastScored.length);
+  renderResults(((rerollIdx*n) % lastScored.length));
+}
+function contextHTML(){
+  const w = WEATHER[sel.region];
+  const F = clamp(OCC[sel.occasion].f + (VENF[sel.venue]||0),1,5);
+  return `<div class="ctx-strip">
+    <span class="ctx-item"><span class="ci">${OCC[sel.occasion].ic}</span><div>${sel.occasion}<small>رسمية ${F}/5 · ${genderLbl()}</small></div></span>
+    <span class="ctx-item"><span class="ci">${w.c}</span><div>${sel.region}<small class="ltr">${w.t}°C</small></div></span>
+    <span class="ctx-item"><span class="ci">${lastGalRule?'🥋':'🏛️'}</span><div>${lastGalRule?'الجلابية تتقدم':sel.venue}<small>${lastGalRule?'قاعدة الصعيد':'نوع المكان'}</small></div></span>
+    <span class="ctx-item"><span class="ci">🕐</span><div>${sel.time}<small>وقت المناسبة</small></div></span>
+  </div>`;
+}
+function reasonsFor(outfit){
+  const w = WEATHER[sel.region];
+  const occ = OCC[sel.occasion];
+  const r = [];
+  r.push(`الطقس في ${sel.region} حوالي ${w.t}° ${w.c} — ${w.t>=27 ? 'قماش خفيف وألوان محسوبة أنسب' : 'الجو معتدل والطبقات مريحة'}`);
+  if(lastGalRule && outfit.pieces.some(p=>p.role==='galabeya'))
+    r.push(`في ${sel.region} الجلابية هي الرسمية الأنيقة للمناسبات 🥋 — المحرك رجّحها تلقائيًا`);
+  else if(lastGalRule)
+    r.push(`الجلابية هي المتفوقة محليًا في ${sel.region} — الطقم الغربي متاح لو تفضّله`);
+  r.push(`${sel.venue}: ${{'قاعة مغلقة':'مكيفة — ارتاح للطبقات والمظهر الرسمي','مكان مفتوح':'خارجي — خفيف وعملي ومريح في الحركة','الشارع':'حركة كتير — عملي ومايلمعش بسرعة','مكتب/شركة':'بيئة رسمية هادية','منزل/عزيمة':'أنيق بسيط دون تكلف'}[sel.venue]}`);
+  r.push(`${occ.ic} ${sel.occasion}: مستوى رسمية ${clamp(occ.f + (VENF[sel.venue]||0),1,5)}/5 — ${outfit.avgF>=clamp(occ.f + (VENF[sel.venue]||0),1,5)-0.5 ? 'الطقم ملتزم بالـ Dress Code' : 'قريب من المستوى المطلوب'}`);
+  if(occ.dark) r.push('العزاء = ألوان غامقة محترمة — المحرك استبعد الألوان الفاقعة');
+  r.push(`الكتايل مفلترة على ${genderLbl()} 👩👦 وفق سياسة ملاءمة المحتوى`);
+  r.push('الألوان متوافقة مع تحليل بشرتك: Autumn Warm (دافئ)');
+  if(sel.time==='بالليل') r.push('بالليل الرسمية بتزيد درجة — الطقم مناسب للجو الليلي');
+  return r;
+}
+function pieceChip(it){
+  return `<span class="piece"><span class="em">${it.em}</span>${it.name}</span>`;
+}
+function renderResults(offset=0){
+  const n = lastScored.length;
+  const list = el('resultsList');
+  if(!n){ list.innerHTML = '<div class="card muted">لا يوجد أطقم — ضمّن قطع أكتر للخزانة 👜</div>'; return; }
+  const show = [];
+  for(let i=0;i<Math.min(3,n);i++) show.push(lastScored[(offset+i)%n]);
+  el('resContext').innerHTML = contextHTML();
+  list.innerHTML = show.map((o,i)=>{
+    const idx = (offset+i)%n;
+    const rs = reasonsFor(o);
+    return `<div class="card res-card">
+      <span class="rank">${i===0 ? '🏆 الأنسب' : 'بديل ' + (i+1)}</span>
+      <div class="row" style="margin-top:8px">
+        <div class="ring" style="--p:${o.pct}"><b>${o.pct}%</b></div>
+        <div class="grow"><b>مطابقة مع ${sel.occasion}</b><div class="muted">رسمية الطقم: ${o.avgF.toFixed(1)}/5 · ${o.pieces.length} قطع من خزانتك</div></div>
+      </div>
+      <div class="pieces">${o.pieces.map(pieceChip).join('')}</div>
+      <ul class="reasons">${rs.slice(0,3).map(x=>`<li>${x}</li>`).join('')}</ul>
+      <div class="row" style="gap:10px; margin-top:12px">
+        <button class="btn btn-g" style="flex:.8" onclick="openDetail(${idx})">التفاصيل</button>
+        <button class="btn btn-p" style="flex:1.2" onclick="startTryon(${idx})">🪄 جرّبه افتراضيًا</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openDetail(idx){
+  currentIdx = idx; currentOutfit = lastScored[idx];
+  const o = currentOutfit;
+  el('detailScore').textContent = o.pct + '% مطابقة';
+  el('detailList').innerHTML = o.pieces.map(p=>{
+    const dots = '●'.repeat(p.f) + '○'.repeat(5-p.f);
+    return `<div class="up-item">
+      <span class="up-em">${p.em}</span>
+      <div class="grow"><b style="font-size:.9rem">${p.name}</b>
+        <div class="muted">${p.cat} · ${p.fabric} · <span class="ltr" style="color:${p.colors[0]}">⬤</span></div></div>
+      <span class="ltr muted" style="font-size:.8rem">${dots}</span>
+    </div>`;
+  }).join('');
+  el('detailReasons').innerHTML = reasonsFor(o).map(x=>`<li>${x}</li>`).join('');
+  const w = WEATHER[sel.region];
+  const tips = ['ظبّط الحذاء والبشكورة من الليلة قبل المناسبة'];
+  if(o.avgF>=4 && !o.pieces.some(p=>p.role==='galabeya')) tips.push('استوى الكوايتات وقصّة شعر قريبة تكمل الطلعة');
+  if(o.pieces.some(p=>p.role==='galabeya')) tips.push('كوجي أو صندل نضيف مع الجلابية + طاقية فوق رأسك');
+  if(w.t>=27) tips.push('خد مية معاك — حر الصعيد صايل من الظهر');
+  if(sel.venue==='الشارع') tips.push('متلبس أبيض ناصع — غبار الشارع بيبان عليه بسرعة');
+  if(OCC[sel.occasion].dark) tips.push('ألوان غامقة بس — مفيش فاتح أو فاقع في العزاء');
+  if(sel.time==='بالليل') tips.push('خد جاكيت خفيف معاك، الليل بيبرد');
+  el('detailTips').innerHTML = tips.map(x=>`<li>${x}</li>`).join('');
+  go('scr-detail');
+}
+
+/* ---------- Try-on (نسخة المستخدم / صورته) ---------- */
+function darken(hex, k=0.72){
+  const n = parseInt(hex.slice(1),16);
+  const f = c => Math.round(c*k).toString(16).padStart(2,'0');
+  return '#'+f((n>>16)&255)+f((n>>8)&255)+f(n&255);
+}
+function paintAvatar(o){
+  /* ملامح المستخدم من صورته المرجعية */
+  el('av-face').setAttribute('fill', profile.skin);
+  el('av-handL').setAttribute('fill', profile.skin);
+  el('av-handR').setAttribute('fill', profile.skin);
+  el('av-hair').setAttribute('fill', profile.hair);
+  el('av-hair2').setAttribute('fill', profile.hair);
+  el('av-hairF').setAttribute('fill', profile.hair);
+  el('av-hairF').setAttribute('opacity', profile.hairStyle==='long' ? 1 : 0);
+  const full = o.pieces.find(p=>p.role==='galabeya' || p.role==='dress');
+  const suit = o.pieces.find(p=>p.role==='suit');
+  const top = o.pieces.find(p=>['قمصان','تيشيرتات'].includes(p.cat));
+  const bottom = o.pieces.find(p=>p.cat==='بناطيل');
+  const shoe = o.pieces.find(p=>p.cat==='أحذية');
+  const bow = o.pieces.find(p=>p.id==='i20');
+  const shirtC = suit ? '#F4F1EA' : (full ? full.colors[0] : (top ? top.colors[0] : '#1F3B63'));
+  const pantC = suit ? suit.colors[0] : (full ? full.colors[0] : (bottom ? bottom.colors[0] : '#2B2D33'));
+  const shoeC = shoe ? shoe.colors[0] : '#1C1D22';
+  el('av-shirt').setAttribute('fill', shirtC);
+  el('av-sleeveL').setAttribute('fill', shirtC);
+  el('av-sleeveR').setAttribute('fill', shirtC);
+  const westernCollar = !full;
+  el('av-collar').setAttribute('fill', westernCollar ? (shirtC==='#F4F1EA' ? '#FFFFFF' : darken(shirtC,0.85)) : shirtC);
+  el('av-collar').setAttribute('opacity', westernCollar ? .9 : 0);
+  el('av-pants').setAttribute('fill', pantC);
+  el('av-shoeL').setAttribute('fill', shoeC);
+  el('av-shoeR').setAttribute('fill', shoeC);
+  el('av-jacketL').setAttribute('fill', suit ? darken(suit.colors[0],0.9) : '#5A6270');
+  el('av-jacketR').setAttribute('fill', suit ? darken(suit.colors[0],0.9) : '#5A6270');
+  el('av-jacketL').setAttribute('opacity', suit ? 1 : 0);
+  el('av-jacketR').setAttribute('opacity', suit ? 1 : 0);
+  el('av-bow').setAttribute('opacity', (bow && !full) ? 1 : 0);
+  if(full){
+    el('av-dress').setAttribute('fill', full.colors[0]);
+    el('av-dress').setAttribute('opacity', 1);
+  } else {
+    el('av-dress').setAttribute('opacity', 0);
+  }
+}
+function setTryonMode(m){
+  tryonMode = m;
+  if(m==='photo' && !profile.photo){
+    toast('سجّل صورتك المرجعية من «حسابي» الأول 📸');
+    m = 'avatar';
+  }
+  tryonMode = m;
+  el('tmAvatar').classList.toggle('sel', m==='avatar');
+  el('tmPhoto').classList.toggle('sel', m==='photo');
+  renderTryonView();
+}
+function renderTryonView(){
+  const o = currentOutfit; if(!o) return;
+  const full = o.pieces.find(p=>p.role==='galabeya' || p.role==='dress');
+  const suit = o.pieces.find(p=>p.role==='suit');
+  const top = o.pieces.find(p=>['قمصان','تيشيرتات'].includes(p.cat));
+  const bottom = o.pieces.find(p=>p.cat==='بناطيل');
+  const shoe = o.pieces.find(p=>p.cat==='أحذية');
+  const topC = suit ? suit.colors[0] : (full ? full.colors[0] : (top ? top.colors[0] : '#1F3B63'));
+  const legC = suit ? suit.colors[0] : (full ? full.colors[0] : (bottom ? bottom.colors[0] : '#2B2D33'));
+  const shoeC = shoe ? shoe.colors[0] : '#1C1D22';
+  if(tryonMode==='photo' && profile.photo){
+    el('tryonSvg').style.display = 'none';
+    el('tryonPhotoWrap').style.display = 'block';
+    el('tryonUserPhoto').src = profile.photo;
+    const bt = el('bandTop'), bl = el('bandLegs');
+    bt.style.background = topC;
+    bt.firstElementChild.textContent = full
+      ? (full.role==='galabeya' ? 'الجلابية / العباية' : 'الفستان')
+      : (suit ? 'البدلة' : 'القطعة العلوية');
+    if(full){ bt.style.top='12%'; bt.style.height='66%'; bl.style.display='none'; }
+    else {
+      bt.style.top='12%'; bt.style.height='30%';
+      bl.style.display='grid'; bl.style.background=legC;
+      bl.firstElementChild.textContent = suit ? 'البدلة' : 'القطعة السفلية';
+    }
+    el('bandShoes').style.background = shoeC;
+  } else {
+    el('tryonPhotoWrap').style.display = 'none';
+    el('tryonSvg').style.display = 'block';
+    paintAvatar(o);
+  }
+}
+function startTryon(idx){
+  currentIdx = idx; currentOutfit = lastScored[idx];
+  const o = currentOutfit;
+  el('tryonTitle').textContent = `${OCC[sel.occasion].ic} ${sel.occasion} — ${sel.venue}`;
+  el('tryonPieces').innerHTML = o.pieces.map(pieceChip).join('');
+  tryonMode = profile.photo ? 'photo' : 'avatar';
+  el('tmAvatar').classList.toggle('sel', tryonMode==='avatar');
+  el('tmPhoto').classList.toggle('sel', tryonMode==='photo');
+  el('tryonOverlay').style.display = 'flex';
+  el('tryonProg').style.width = '0%';
+  tryonTimers.forEach(clearTimeout); tryonTimers = [];
+  const steps = [['نحلل صورتك المرجعية…',30],['نركّب القطع على النسخة…',65],['نضبط المقاسات والألوان…',90]];
+  steps.forEach((s,i)=>tryonTimers.push(setTimeout(()=>{
+    el('tryonStatus').textContent = s[0]; el('tryonProg').style.width = s[1]+'%';
+  }, 500 + i*700)));
+  tryonTimers.push(setTimeout(()=>{
+    el('tryonProg').style.width = '100%';
+    tryonTimers.push(setTimeout(()=>{
+      el('tryonOverlay').style.display='none';
+      renderTryonView();
+      toast(profile.photo ? 'الطقم مركّب على صورتك ✨' : 'الطقم على نسختك الرقمية ✨');
+    }, 350));
+  }, 2700));
+  go('scr-tryon');
+}
+function saveOutfit(){
+  if(!currentOutfit) return;
+  savedOutfits.push(currentOutfit);
+  el('statSaved').textContent = savedOutfits.length;
+  toast('اتحفظ الطقم في أطقمك ✅');
+}
+
+/* ---------- Wardrobe ---------- */
+function renderWard(){
+  const base = wardFilterVal==='الكل' ? ITEMS : ITEMS.filter(i=>i.cat===wardFilterVal);
+  const list = base.filter(genderOK);
+  el('wardGrid').innerHTML = list.map(i=>`
+    <button class="tile" onclick="toast('${i.name} — ${i.cat} · ${i.g==='m'?'رجالي':i.g==='f'?'حريمي':'للجنسين'} · رسمية ${i.f}/5')">
+      <span class="tile-em" style="background:linear-gradient(135deg,${i.colors[0]}33,${i.colors[0]}55)">${i.em}</span>
+      <div class="tile-name">${i.name}</div>
+      <div class="tile-sub">رسمية ${i.f}/5 · ${i.fabric}</div>
+    </button>`).join('');
+  el('wardCount').textContent = list.length + ' قطعة';
+  el('statItems').textContent = list.length;
+}
+function filterWard(cat, btn){
+  wardFilterVal = cat;
+  document.querySelectorAll('#wardFilters .chip').forEach(c=>c.classList.toggle('sel', c===btn));
+  renderWard();
+}
+
+/* ---------- Add item + Moderation ---------- */
+function pickCat(cat){
+  pendingCat = cat;
+  el('addStep1').style.display = 'none';
+  el('addStep2').style.display = 'block';
+  el('addResult').style.display = 'none';
+  el('addRej').style.display = 'none';
+  el('camCat').textContent = cat;
+  el('camEmoji').textContent = ADD_PRESETS[cat].em;
+  el('scanbar').style.display = 'none';
+  el('scanStatus').textContent = 'جاهز للتصوير';
+  el('scanBtn').disabled = false;
+}
+function runScan(){
+  el('scanbar').style.display = 'block';
+  el('scanBtn').disabled = true;
+  scanTimers.forEach(clearTimeout); scanTimers = [];
+  const seq = [['📤 بترفع الصورة + فحص NSFW ووسم الجنس…',25],['🧠 الـ AI بيتعرف على القطعة…',60],['🎨 بيستخرج الألوان والنقشة…',85]];
+  seq.forEach((s,i)=>scanTimers.push(setTimeout(()=>{
+    el('scanStatus').textContent = s[0];
+    el('scanbar').querySelector('.scanline').style.opacity = 1;
+  }, 400 + i*650)));
+  scanTimers.push(setTimeout(showAddResult, 2600));
+}
+function showAddResult(){
+  const pre = ADD_PRESETS[pendingCat];
+  const opt = rnd(pre.opts);
+  const conf = 90 + Math.floor(Math.random()*8);
+  const colors = [...opt.pal].sort(()=>Math.random()-.5).slice(0,3);
+  pendingItem = {id:'u'+Date.now(), cat:pendingCat, em:pre.em, name:opt.name,
+    colors, f:opt.f, season:opt.season, fabric:'قطن', g:opt.g};
+  /* --- سياسة ملاءمة المحتوى (Gender-Garment Policy) --- */
+  if(opt.g !== 'u' && opt.g !== profile.gender){
+    const gl = opt.g==='m' ? 'رجالي' : 'حريمي';
+    el('addResult').style.display = 'none';
+    el('addRej').style.display = 'block';
+    el('rejText').textContent =
+      `القطعة المكتشفة «${opt.name}» موسومة (${gl}) ولا تطابق الجنس المسجل في ملفك (${genderLbl()}). لم تُخزن الصورة ولم يُنشأ أي عنصر في الخزانة.`;
+    el('scanStatus').textContent = '🛡️ مرفوض بواسطة طبقة الإشراف';
+    toast('🚫 رفضت سياسة المحتوى القطعة');
+    return;
+  }
+  el('resEmoji').textContent = pre.em;
+  el('resName').value = opt.name;
+  el('resConf').textContent = conf + '%';
+  el('resCat').textContent = pendingCat;
+  el('resF').textContent = 'رسمية ' + opt.f + '/5';
+  el('resSeason').textContent = opt.season.includes('summer') ? '☀️ صيفي' : '🗓️ كل المواسم';
+  el('resSw').innerHTML = colors.map(c=>`<span class="swatch" style="background:${c}"></span>`).join('');
+  el('scanStatus').textContent = 'خلص المسح ✅';
+  el('addResult').style.display = 'block';
+}
+function confirmAdd(){
+  pendingItem.name = el('resName').value.trim() || pendingItem.name;
+  ITEMS.push(pendingItem);
+  renderWard();
+  toast('اتضافت للخزانة ✅ (' + pendingItem.name + ')');
+  pendingItem = null;
+  go('scr-wardrobe');
+}
+function resetAdd(){
+  el('addResult').style.display = 'none';
+  el('addRej').style.display = 'none';
+  el('scanStatus').textContent = 'جاهز للتصوير';
+  el('scanbar').style.display = 'none';
+  el('scanBtn').disabled = false;
+}
+
+/* ---------- الصورة المرجعية (كاملة / سيلفي مرآة) ---------- */
+const CAP_GUIDES = {
+  full:{t:'📷 صورة كاملة بواسطة شخص آخر', b:[
+    'المصوّر يقف على بعد 2–3 متر وواقف قدامك مباشرة',
+    'الصورة من الراس للرجلين — كامل الجسم في الكادر',
+    'خلفية سادة وإضاءة نهارية من قدام',
+    'الملابس ضيقة نسبيًا (مش واسعة) عشان القياسات تطلع مظبوطة']},
+  mirror:{t:'🪞 سيلفي أمام مرآة بالحجم الطبيعي', b:[
+    'وقفة قدام مرآة كاملة — جسمك كله من الراس للرجلين ظاهر',
+    'امسك الموبايل جانب صدرك وبدون زوم — قرّب بجسمك للمرآة',
+    'إضاءة من قدام مش من ورا — متوقف قدام النور',
+    'خلي الموبايل ما يغطيش أي جزء من جسمك']}
+};
+function capMode(m){
+  capModeVal = m;
+  const g = CAP_GUIDES[m];
+  el('capGuide').innerHTML =
+    `<div class="guidbox"><b>${g.t}</b><br>${g.b.map(x=>'• '+x).join('<br>')}
+     <br><button class="btn btn-p btn-sm" style="margin-top:10px" onclick="runCapScan()">بدء التصوير (محاكاة) 📸</button></div>`;
+  el('capGuide').style.display = 'block';
+  el('capScanWrap').style.display = 'none';
+  el('capResult').style.display = 'none';
+  el('capGuide').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function runCapScan(){
+  el('capScanWrap').style.display = 'block';
+  capTimers.forEach(clearTimeout); capTimers = [];
+  const seq = [['بندور على جسمك في الصورة…',25],['استخراج 33 نقطة مفصل (Pose Keypoints)…',60],['بنحسب المقاسات ودرجة البشرة…',88]];
+  seq.forEach((s,i)=>capTimers.push(setTimeout(()=>{
+    el('capStatus').textContent = s[0];
+  }, 400 + i*700)));
+  capTimers.push(setTimeout(()=>{
+    el('capScanWrap').style.display = 'none';
+    showCapResult();
+  }, 2600));
+}
+function showCapResult(){
+  capSkinVal = rnd(['#C98A5B','#B57748','#A56A3F','#8B5232']);
+  capHairVal = rnd(['#2B211C','#1C1512','#3A2E28']);
+  profile.build = rnd(['نحيف','متوسط','ممتلئ']);
+  profile.height = 168 + Math.floor(Math.random()*14);
+  el('capSkinSw').style.background = capSkinVal;
+  el('capSkin').textContent = 'دافئة (مانيل ' + (capSkinVal==='#8B5232'?'غامق':'متوسط') + ')';
+  el('capHair').textContent = capHairVal==='#1C1512' ? 'أسود' : 'بني غامق';
+  el('capBuild').textContent = profile.build;
+  el('capHeight').textContent = profile.height + ' سم';
+  el('capResult').style.display = 'block';
+  el('capResult').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function applyExtraction(){
+  profile.skin = capSkinVal;
+  profile.hair = capHairVal;
+  profile.extracted = true;
+  updateRefPreview();
+  toast('النسخة الرقمية مبنية على ملامحك — التجربة الافتراضية على نسختك ✨');
+}
+function onPhotoFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    profile.photo = e.target.result;
+    updateRefPreview();
+    toast('صورتك جاهزة — بناخذ ملامحك منها…');
+    setTimeout(runCapScan, 500);
+  };
+  reader.readAsDataURL(file);
+}
+function updateRefPreview(){
+  const p = el('refPreview');
+  if(profile.photo){
+    p.innerHTML = `<img src="${profile.photo}" alt="صورتك المرجعية">
+      <div class="muted">صورتك المرجعية جاهزة — التجربة الافتراضية تشتغل عليها مباشرة 🖼️</div>`;
+  } else if(profile.extracted){
+    p.innerHTML = `<div class="row" style="justify-content:center">
+        <span class="swatch" style="background:${profile.skin}; width:32px; height:32px"></span>
+        <span class="swatch" style="background:${profile.hair}; width:32px; height:32px"></span>
+        <b>نسختك الرقمية</b></div>
+      <div class="muted">بشرة دافئة · شعر غامق · بنية ${profile.build} · الطول ${profile.height} سم</div>`;
+  }
+}
+
+/* ---------- Init ---------- */
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildChips();
+  renderWard();
+  bindGenderChips();
+  bindGalChips();
+  updateRefPreview();
+  el('scr-splash').classList.add('on');
+  setTimeout(()=>{ if(current==='scr-splash') go('scr-onboard', false); }, 1700);
+  document.querySelectorAll('.otpin').forEach((inp,i)=>{
+    inp.addEventListener('input', ()=>{
+      if(inp.value && i<3) document.querySelectorAll('.otpin')[i+1].focus();
+    });
+  });
+});
+
+</script>
+</body>
+</html>
